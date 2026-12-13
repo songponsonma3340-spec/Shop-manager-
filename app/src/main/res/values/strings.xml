@@ -1,0 +1,25 @@
+<resources>
+    <string name="app_name">MenuCost</string>
+    <string name="app_subtitle">คำนวณต้นทุนอาหาร &amp; ตั้งราคาขาย</string>
+
+    <!-- Bottom Navigation -->
+    <string name="nav_dashboard">ภาพรวม</string>
+    <string name="nav_menus">เมนู</string>
+    <string name="nav_ingredients">วัตถุดิบ</string>
+    <string name="nav_settings">ตั้งค่า</string>
+
+    <!-- Sync & Auth -->
+    <string name="sync_status_synced">ซิงก์แล้ว</string>
+    <string name="sync_status_pending">รอซิงก์</string>
+    <string name="sync_status_conflict">พบข้อมูลขัดแย้ง</string>
+    <string name="guest_mode_label">โหมดใช้งานทันที (Guest)</string>
+    <string name="account_linked_message">ผูกข้อมูลในเครื่องเข้ากับบัญชีแล้วโดยไม่สูญหาย</string>
+
+    <!-- Actions -->
+    <string name="action_new_menu">สร้างเมนูใหม่</string>
+    <string name="action_new_ingredient">เพิ่มวัตถุดิบ</string>
+    <string name="action_export_pdf">ส่งออกใบสูตร (PDF)</string>
+    <string name="action_sync_now">ซิงก์ข้อมูลทันที</string>
+    <string name="action_update_price">อัปเดตราคา</string>
+    <string name="action_batch_scaler">ปรับสเกลสูตร</string>
+</resources>

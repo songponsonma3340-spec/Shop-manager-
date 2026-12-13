@@ -1,0 +1,6 @@
+{
+  "name": "Recipe & Menu Cost Calculator",
+  "description": "Offline-first recipe & menu cost calculator with yield %, unit conversion, sub-recipes, delivery GP simulator, PDF recipe sheet export, and Supabase two-way sync.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
