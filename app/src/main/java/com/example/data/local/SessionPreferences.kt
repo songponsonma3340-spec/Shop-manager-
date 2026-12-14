@@ -21,7 +21,8 @@ data class AuthSessionState(
     val isGuest: Boolean = true,
     val accessToken: String = "",
     val authProvider: String = "guest",
-    val lastSyncedAt: Long = 0L
+    val lastSyncedAt: Long = 0L,
+    val languageCode: String = "th"
 )
 
 class SessionPreferences(private val context: Context) {
@@ -33,6 +34,7 @@ class SessionPreferences(private val context: Context) {
         val ACCESS_TOKEN = stringPreferencesKey("access_token")
         val AUTH_PROVIDER = stringPreferencesKey("auth_provider")
         val LAST_SYNCED_AT = longPreferencesKey("last_synced_at")
+        val LANGUAGE_CODE = stringPreferencesKey("language_code")
     }
 
     val sessionFlow: Flow<AuthSessionState> = context.dataStore.data.map { prefs ->
@@ -43,7 +45,8 @@ class SessionPreferences(private val context: Context) {
             isGuest = prefs[Keys.IS_GUEST] ?: true,
             accessToken = prefs[Keys.ACCESS_TOKEN] ?: "",
             authProvider = prefs[Keys.AUTH_PROVIDER] ?: "guest",
-            lastSyncedAt = prefs[Keys.LAST_SYNCED_AT] ?: 0L
+            lastSyncedAt = prefs[Keys.LAST_SYNCED_AT] ?: 0L,
+            languageCode = prefs[Keys.LANGUAGE_CODE] ?: "th"
         )
     }
 
@@ -58,12 +61,27 @@ class SessionPreferences(private val context: Context) {
             prefs[Keys.ACCESS_TOKEN] = session.accessToken
             prefs[Keys.AUTH_PROVIDER] = session.authProvider
             prefs[Keys.LAST_SYNCED_AT] = session.lastSyncedAt
+            prefs[Keys.LANGUAGE_CODE] = session.languageCode
         }
     }
 
     suspend fun updateLastSynced(timestamp: Long) {
         context.dataStore.edit { prefs ->
             prefs[Keys.LAST_SYNCED_AT] = timestamp
+        }
+    }
+
+    suspend fun updateLanguage(languageCode: String) {
+        context.dataStore.edit { prefs ->
+            prefs[Keys.LANGUAGE_CODE] = languageCode
+        }
+    }
+
+    suspend fun clearSession() {
+        context.dataStore.edit { prefs ->
+            val currentLang = prefs[Keys.LANGUAGE_CODE] ?: "th"
+            prefs.clear()
+            prefs[Keys.LANGUAGE_CODE] = currentLang
         }
     }
 }

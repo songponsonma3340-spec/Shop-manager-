@@ -1,0 +1,522 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Store owner profile and default costing parameters for the authenticated user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the owner" },
+        "storeId": { "type": "string", "description": "Store identifier for multi-store scoping" },
+        "storeName": { "type": "string", "description": "Display name of the store" },
+        "promptPayId": { "type": "string", "description": "PromptPay phone or tax ID for POS QR" },
+        "activeRole": { "type": "string", "enum": ["OWNER", "MANAGER", "CASHIER", "CHEF"], "description": "Current active operator role" },
+        "displayName": { "type": "string", "description": "Owner display name" },
+        "planTier": { "type": "string", "enum": ["free", "pro_monthly", "lifetime"], "description": "Subscription tier" },
+        "referralCode": { "type": "string", "description": "User referral code" },
+        "referredBy": { "type": "string", "description": "Inviter referral code applied by user" },
+        "referralCount": { "type": "integer", "description": "Count of successful referrals" },
+        "bonusProUntil": { "type": "integer", "description": "Epoch millis until referral Pro trial expires" },
+        "defaultGpPercent": { "type": "number", "description": "Default delivery GP percentage (0..95)" },
+        "defaultVatPercent": { "type": "number", "description": "Default VAT percentage on GP (0..100)" },
+        "defaultOverheadPercent": { "type": "number", "description": "Default overhead percentage (0..200)" },
+        "targetFoodCostPercent": { "type": "number", "description": "Default target food cost percentage (5..95)" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update" }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "planTier",
+        "defaultGpPercent",
+        "defaultVatPercent",
+        "defaultOverheadPercent",
+        "targetFoodCostPercent",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Ingredient": {
+      "title": "Ingredient",
+      "description": "Raw ingredient inventory item with purchase unit, yield percentage, net cost per base unit, and stock balance.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID" },
+        "storeId": { "type": "string", "description": "Store identifier" },
+        "name": { "type": "string", "description": "Ingredient name" },
+        "category": { "type": "string", "description": "Ingredient category" },
+        "buyPrice": { "type": "number", "description": "Purchase price in THB" },
+        "buyQty": { "type": "number", "description": "Purchased quantity" },
+        "buyUnit": { "type": "string", "description": "Purchase measure unit code" },
+        "yieldPercent": { "type": "number", "description": "Usable yield percentage (1..100)" },
+        "costPerBaseUnit": { "type": "number", "description": "Net cost per base unit" },
+        "stockBaseQty": { "type": "number", "description": "Current stock balance in base unit" },
+        "minStockBaseQty": { "type": "number", "description": "Low-stock alert threshold in base unit" },
+        "deleted": { "type": "boolean", "description": "Soft-delete flag" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update" }
+      },
+      "required": [
+        "userId",
+        "name",
+        "category",
+        "buyPrice",
+        "buyQty",
+        "buyUnit",
+        "yieldPercent",
+        "costPerBaseUnit",
+        "deleted",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Menu": {
+      "title": "Menu",
+      "description": "Main menu item or sub-recipe with pricing, delivery GP/VAT, and overhead configuration.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID" },
+        "storeId": { "type": "string", "description": "Store identifier" },
+        "name": { "type": "string", "description": "Menu or sub-recipe name" },
+        "category": { "type": "string", "description": "Menu category" },
+        "sellingPrice": { "type": "number", "description": "Dine-in selling price" },
+        "deliveryPrice": { "type": "number", "description": "Delivery platform selling price" },
+        "gpPercent": { "type": "number", "description": "Delivery GP percentage" },
+        "vatPercent": { "type": "number", "description": "VAT percentage on GP" },
+        "overheadPercent": { "type": "number", "description": "Overhead percentage" },
+        "targetFoodCostPercent": { "type": "number", "description": "Target food cost percentage" },
+        "subRecipe": { "type": "boolean", "description": "Whether this entry is a sub-recipe" },
+        "subRecipeYieldQty": { "type": "number", "description": "Yield quantity when subRecipe is true" },
+        "subRecipeYieldUnit": { "type": "string", "description": "Yield unit code when subRecipe is true" },
+        "deleted": { "type": "boolean", "description": "Soft-delete flag" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update" }
+      },
+      "required": [
+        "userId",
+        "name",
+        "category",
+        "sellingPrice",
+        "deliveryPrice",
+        "gpPercent",
+        "vatPercent",
+        "overheadPercent",
+        "targetFoodCostPercent",
+        "subRecipe",
+        "subRecipeYieldQty",
+        "subRecipeYieldUnit",
+        "deleted",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "RecipeItem": {
+      "title": "RecipeItem",
+      "description": "Ingredient, sub-recipe, or packaging line item belonging to a menu.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID" },
+        "storeId": { "type": "string", "description": "Store identifier" },
+        "menuId": { "type": "string", "description": "Parent menu document ID" },
+        "itemType": { "type": "string", "enum": ["ingredient", "sub_recipe", "packaging"], "description": "Item classification" },
+        "referenceId": { "type": "string", "description": "Optional referenced ingredient or sub-recipe ID" },
+        "customName": { "type": "string", "description": "Display or packaging item name" },
+        "unitCost": { "type": "number", "description": "Unit cost for packaging or fallback" },
+        "useQty": { "type": "number", "description": "Quantity used per single menu serving" },
+        "useUnit": { "type": "string", "description": "Usage unit code" },
+        "deleted": { "type": "boolean", "description": "Soft-delete flag" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update" }
+      },
+      "required": [
+        "userId",
+        "menuId",
+        "itemType",
+        "customName",
+        "unitCost",
+        "useQty",
+        "useUnit",
+        "deleted",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PriceHistory": {
+      "title": "PriceHistory",
+      "description": "Immutable audit log of ingredient purchase price changes.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID" },
+        "storeId": { "type": "string", "description": "Store identifier" },
+        "ingredientId": { "type": "string", "description": "Affected ingredient document ID" },
+        "ingredientName": { "type": "string", "description": "Ingredient name snapshot" },
+        "oldPrice": { "type": "number", "description": "Previous buy price" },
+        "newPrice": { "type": "number", "description": "Updated buy price" },
+        "changedAt": { "type": "string", "format": "date-time", "description": "Server timestamp of price change" }
+      },
+      "required": [
+        "userId",
+        "ingredientId",
+        "ingredientName",
+        "oldPrice",
+        "newPrice",
+        "changedAt"
+      ]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Sellable retail or menu-linked SKU with SKU/barcode, pricing, optional menu recipe link, and stock tracking.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID" },
+        "storeId": { "type": "string", "description": "Store identifier" },
+        "sku": { "type": "string", "description": "Stock Keeping Unit code" },
+        "barcode": { "type": "string", "description": "EAN/UPC/custom barcode" },
+        "name": { "type": "string", "description": "Product name" },
+        "category": { "type": "string", "description": "Product category" },
+        "linkedMenuId": { "type": "string", "description": "Optional linked MenuEntity ID for recipe costing & deduction" },
+        "sellingPrice": { "type": "number", "description": "Retail selling price" },
+        "costPrice": { "type": "number", "description": "Standalone unit cost when not linked to a menu" },
+        "stockUnit": { "type": "string", "description": "Display unit for product stock" },
+        "currentStock": { "type": "number", "description": "Current stock on hand" },
+        "minStockThreshold": { "type": "number", "description": "Low-stock alert threshold" },
+        "trackStock": { "type": "boolean", "description": "Whether stock quantity is tracked directly on this SKU" },
+        "deleted": { "type": "boolean", "description": "Soft-delete flag" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update" }
+      },
+      "required": [
+        "userId",
+        "storeId",
+        "sku",
+        "barcode",
+        "name",
+        "category",
+        "sellingPrice",
+        "costPrice",
+        "stockUnit",
+        "currentStock",
+        "minStockThreshold",
+        "trackStock",
+        "deleted",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StockMovement": {
+      "title": "StockMovement",
+      "description": "Immutable stock movement ledger entry for stock-in, stock-out, adjustments, and recipe deductions.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID" },
+        "storeId": { "type": "string", "description": "Store identifier" },
+        "targetType": { "type": "string", "enum": ["ingredient", "product"], "description": "Target entity type" },
+        "targetId": { "type": "string", "description": "Target ingredient or product ID" },
+        "targetName": { "type": "string", "description": "Target display name snapshot" },
+        "movementType": { "type": "string", "enum": ["stock_in", "stock_out", "adjustment", "recipe_deduction"], "description": "Type of stock change" },
+        "quantityDeltaBase": { "type": "number", "description": "Signed quantity change in base units" },
+        "balanceAfterBase": { "type": "number", "description": "Resulting balance after movement" },
+        "unitCode": { "type": "string", "description": "Unit code of the base quantity" },
+        "unitCostAtTime": { "type": "number", "description": "Unit cost snapshot at movement time" },
+        "note": { "type": "string", "description": "Optional movement note or reason" },
+        "referenceMenuId": { "type": "string", "description": "Optional source menu ID for recipe deductions" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation" }
+      },
+      "required": [
+        "userId",
+        "storeId",
+        "targetType",
+        "targetId",
+        "targetName",
+        "movementType",
+        "quantityDeltaBase",
+        "balanceAfterBase",
+        "unitCode",
+        "unitCostAtTime",
+        "note",
+        "createdAt"
+      ]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "POS order header with payment method, idempotency key, channel, cost, and void/refund status.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "storeId": { "type": "string" },
+        "orderNumber": { "type": "string" },
+        "idempotencyKey": { "type": "string" },
+        "channel": { "type": "string", "enum": ["dine_in", "takeaway", "delivery"] },
+        "status": { "type": "string", "enum": ["completed", "voided", "refunded"] },
+        "paymentMethod": { "type": "string", "enum": ["cash", "promptpay_qr", "transfer"] },
+        "customerId": { "type": "string" },
+        "customerName": { "type": "string" },
+        "cashierEmployeeId": { "type": "string" },
+        "cashierName": { "type": "string" },
+        "subtotalAmount": { "type": "number" },
+        "discountAmount": { "type": "number" },
+        "totalAmount": { "type": "number" },
+        "costAmount": { "type": "number" },
+        "cashTendered": { "type": "number" },
+        "changeAmount": { "type": "number" },
+        "slipReference": { "type": "string" },
+        "note": { "type": "string" },
+        "voidReason": { "type": "string" },
+        "deleted": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "storeId", "orderNumber", "idempotencyKey", "channel", "status", "paymentMethod", "subtotalAmount", "discountAmount", "totalAmount", "costAmount", "deleted", "createdAt", "updatedAt"]
+    },
+    "OrderItem": {
+      "title": "OrderItem",
+      "description": "Immutable POS order line item snapshot.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "storeId": { "type": "string" },
+        "orderId": { "type": "string" },
+        "productId": { "type": "string" },
+        "productName": { "type": "string" },
+        "linkedMenuId": { "type": "string" },
+        "quantity": { "type": "number" },
+        "unitPrice": { "type": "number" },
+        "unitCost": { "type": "number" },
+        "lineTotal": { "type": "number" },
+        "lineCost": { "type": "number" },
+        "deleted": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "storeId", "orderId", "productId", "productName", "quantity", "unitPrice", "unitCost", "lineTotal", "lineCost", "deleted", "createdAt"]
+    },
+    "Customer": {
+      "title": "Customer",
+      "description": "Store customer CRM profile and loyalty points.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "storeId": { "type": "string" },
+        "name": { "type": "string" },
+        "phone": { "type": "string" },
+        "email": { "type": "string" },
+        "loyaltyPoints": { "type": "integer" },
+        "totalSpent": { "type": "number" },
+        "visitCount": { "type": "integer" },
+        "note": { "type": "string" },
+        "deleted": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "storeId", "name", "loyaltyPoints", "totalSpent", "visitCount", "deleted", "createdAt", "updatedAt"]
+    },
+    "Employee": {
+      "title": "Employee",
+      "description": "Store staff roster and wage/commission setup.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "storeId": { "type": "string" },
+        "name": { "type": "string" },
+        "phone": { "type": "string" },
+        "role": { "type": "string", "enum": ["OWNER", "MANAGER", "CASHIER", "CHEF"] },
+        "monthlySalary": { "type": "number" },
+        "hourlyRate": { "type": "number" },
+        "commissionPercent": { "type": "number" },
+        "active": { "type": "boolean" },
+        "deleted": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "storeId", "name", "role", "monthlySalary", "hourlyRate", "commissionPercent", "active", "deleted", "createdAt", "updatedAt"]
+    },
+    "AttendanceRecord": {
+      "title": "AttendanceRecord",
+      "description": "Staff shift clock-in/clock-out and regular/overtime hours.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "storeId": { "type": "string" },
+        "employeeId": { "type": "string" },
+        "employeeName": { "type": "string" },
+        "shiftLabel": { "type": "string" },
+        "clockInMillis": { "type": "integer" },
+        "clockOutMillis": { "type": "integer" },
+        "regularHours": { "type": "number" },
+        "overtimeHours": { "type": "number" },
+        "status": { "type": "string" },
+        "note": { "type": "string" },
+        "deleted": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "storeId", "employeeId", "employeeName", "clockInMillis", "regularHours", "overtimeHours", "status", "deleted", "createdAt", "updatedAt"]
+    },
+    "LeaveRequest": {
+      "title": "LeaveRequest",
+      "description": "Employee leave request and approval status.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "storeId": { "type": "string" },
+        "employeeId": { "type": "string" },
+        "employeeName": { "type": "string" },
+        "leaveType": { "type": "string", "enum": ["sick", "personal", "annual"] },
+        "startDateLabel": { "type": "string" },
+        "endDateLabel": { "type": "string" },
+        "daysCount": { "type": "number" },
+        "reason": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "reviewedBy": { "type": "string" },
+        "deleted": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "storeId", "employeeId", "employeeName", "leaveType", "daysCount", "status", "deleted", "createdAt", "updatedAt"]
+    },
+    "PayrollRecord": {
+      "title": "PayrollRecord",
+      "description": "Computed payroll slip with salary, OT, commission, bonus, deductions, and approval state.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "storeId": { "type": "string" },
+        "employeeId": { "type": "string" },
+        "employeeName": { "type": "string" },
+        "periodLabel": { "type": "string" },
+        "basePay": { "type": "number" },
+        "overtimePay": { "type": "number" },
+        "commissionPay": { "type": "number" },
+        "bonusPay": { "type": "number" },
+        "deductionAmount": { "type": "number" },
+        "netPay": { "type": "number" },
+        "status": { "type": "string", "enum": ["draft", "approved", "paid"] },
+        "approvedBy": { "type": "string" },
+        "deleted": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "storeId", "employeeId", "employeeName", "periodLabel", "basePay", "overtimePay", "commissionPay", "bonusPay", "deductionAmount", "netPay", "status", "deleted", "createdAt", "updatedAt"]
+    },
+    "Expense": {
+      "title": "Expense",
+      "description": "Store operating expense record.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "storeId": { "type": "string" },
+        "title": { "type": "string" },
+        "category": { "type": "string", "enum": ["supplier", "rent", "utilities", "salary", "marketing", "other"] },
+        "amount": { "type": "number" },
+        "vendor": { "type": "string" },
+        "receiptNote": { "type": "string" },
+        "spentAtMillis": { "type": "integer" },
+        "deleted": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "storeId", "title", "category", "amount", "spentAtMillis", "deleted", "createdAt", "updatedAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Immutable append-only security and operation audit trail.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "storeId": { "type": "string" },
+        "actorUid": { "type": "string" },
+        "actorName": { "type": "string" },
+        "actorRole": { "type": "string" },
+        "actionType": { "type": "string" },
+        "targetType": { "type": "string" },
+        "targetId": { "type": "string" },
+        "summary": { "type": "string" },
+        "details": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "storeId", "actorUid", "actorName", "actorRole", "actionType", "targetType", "targetId", "summary", "createdAt"]
+    },
+    "RolePermission": {
+      "title": "RolePermission",
+      "description": "RBAC permission assignments per staff role and store.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "storeId": { "type": "string" },
+        "roleName": { "type": "string", "enum": ["OWNER", "MANAGER", "CASHIER", "CHEF"] },
+        "permissionsCsv": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "storeId", "roleName", "permissionsCsv", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Authenticated user's store settings and plan profile."
+    },
+    "/users/{userId}/ingredients/{ingredientId}": {
+      "schema": { "$ref": "#/entities/Ingredient" },
+      "description": "User's raw ingredient catalog and stock balances."
+    },
+    "/users/{userId}/menus/{menuId}": {
+      "schema": { "$ref": "#/entities/Menu" },
+      "description": "User's menus and sub-recipes."
+    },
+    "/users/{userId}/recipe_items/{itemId}": {
+      "schema": { "$ref": "#/entities/RecipeItem" },
+      "description": "User's recipe line items."
+    },
+    "/users/{userId}/price_history/{historyId}": {
+      "schema": { "$ref": "#/entities/PriceHistory" },
+      "description": "User's ingredient price change history."
+    },
+    "/users/{userId}/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "User's retail and recipe-linked products."
+    },
+    "/users/{userId}/stock_movements/{movementId}": {
+      "schema": { "$ref": "#/entities/StockMovement" },
+      "description": "Immutable inventory stock movement ledger."
+    },
+    "/users/{userId}/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "POS order headers."
+    },
+    "/users/{userId}/order_items/{itemId}": {
+      "schema": { "$ref": "#/entities/OrderItem" },
+      "description": "Immutable POS order line items."
+    },
+    "/users/{userId}/customers/{customerId}": {
+      "schema": { "$ref": "#/entities/Customer" },
+      "description": "Store customer CRM records."
+    },
+    "/users/{userId}/employees/{employeeId}": {
+      "schema": { "$ref": "#/entities/Employee" },
+      "description": "Store employee roster."
+    },
+    "/users/{userId}/attendance_records/{recordId}": {
+      "schema": { "$ref": "#/entities/AttendanceRecord" },
+      "description": "Staff shift attendance logs."
+    },
+    "/users/{userId}/leave_requests/{leaveId}": {
+      "schema": { "$ref": "#/entities/LeaveRequest" },
+      "description": "Staff leave requests."
+    },
+    "/users/{userId}/payroll_records/{payrollId}": {
+      "schema": { "$ref": "#/entities/PayrollRecord" },
+      "description": "Staff payroll calculation & approval records."
+    },
+    "/users/{userId}/expenses/{expenseId}": {
+      "schema": { "$ref": "#/entities/Expense" },
+      "description": "Store operating expenses."
+    },
+    "/users/{userId}/audit_logs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Immutable append-only audit trail."
+    },
+    "/users/{userId}/role_permissions/{permId}": {
+      "schema": { "$ref": "#/entities/RolePermission" },
+      "description": "Role-based access control permissions."
+    }
+  }
+}

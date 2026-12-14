@@ -22,6 +22,6 @@ dependencyResolutionManagement {
   }
 }
 
-rootProject.name = "MenuCost"
+rootProject.name = "Shop Manager"
 
 include(":app")

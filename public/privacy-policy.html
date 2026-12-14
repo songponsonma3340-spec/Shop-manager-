@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Privacy Policy — ChefCost Pro</title>
+  <meta name="description" content="นโยบายความเป็นส่วนตัว (Privacy Policy) สำหรับแอปพลิเคชัน ChefCost Pro ตาม พ.ร.บ. คุ้มครองข้อมูลส่วนบุคคล พ.ศ. 2562 (PDPA) และข้อกำหนด Google Play" />
+  <style>
+    :root {
+      --bg: #FAF9F6;
+      --surface: #FFFFFF;
+      --surface-alt: #F3EFEA;
+      --primary: #B45309;
+      --primary-soft: #FEF3C7;
+      --text: #1F2937;
+      --muted: #4B5563;
+      --border: #E5E7EB;
+      --accent: #065F46;
+      --accent-soft: #ECFDF5;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Thai", "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.7;
+      -webkit-font-smoothing: antialiased;
+    }
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .topbar-inner {
+      max-width: 880px;
+      margin: 0 auto;
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 1.05rem;
+      color: var(--primary);
+      text-decoration: none;
+    }
+    .brand-badge {
+      background: var(--primary-soft);
+      color: var(--primary);
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .nav-link {
+      text-decoration: none;
+      color: var(--muted);
+      font-size: 0.9rem;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+    }
+    .nav-link:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+    .lang-btn {
+      cursor: pointer;
+      border: 1px solid var(--primary);
+      background: var(--primary);
+      color: #FFFFFF;
+      font-weight: 600;
+      font-size: 0.88rem;
+      padding: 7px 14px;
+      border-radius: 8px;
+    }
+    .container {
+      max-width: 880px;
+      margin: 28px auto 48px;
+      padding: 0 18px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px 24px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
+    }
+    h1 {
+      margin: 0 0 8px;
+      font-size: 1.75rem;
+      line-height: 1.3;
+      color: #111827;
+    }
+    .meta {
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin-bottom: 20px;
+    }
+    .highlight-box {
+      background: var(--accent-soft);
+      border: 1px solid #A7F3D0;
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin: 18px 0 24px;
+      color: var(--accent);
+      font-size: 0.94rem;
+    }
+    h2 {
+      margin-top: 26px;
+      margin-bottom: 10px;
+      font-size: 1.18rem;
+      color: var(--primary);
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 6px;
+    }
+    p, li {
+      font-size: 0.97rem;
+      color: var(--text);
+    }
+    ul {
+      padding-left: 20px;
+      margin: 8px 0 14px;
+    }
+    li { margin-bottom: 6px; }
+    .info-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 12px;
+      margin: 14px 0;
+    }
+    .info-item {
+      background: var(--surface-alt);
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 0.92rem;
+    }
+    .info-item strong {
+      display: block;
+      margin-bottom: 4px;
+      color: #111827;
+    }
+    footer {
+      max-width: 880px;
+      margin: 0 auto 36px;
+      padding: 0 18px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.86rem;
+    }
+    footer a {
+      color: var(--primary);
+      font-weight: 600;
+      text-decoration: none;
+    }
+    [data-lang="en"] { display: none; }
+    body.en [data-lang="th"] { display: none; }
+    body.en [data-lang="en"] { display: block; }
+    span[data-lang="en"], a[data-lang="en"] { display: none; }
+    body.en span[data-lang="th"], body.en a[data-lang="th"] { display: none; }
+    body.en span[data-lang="en"], body.en a[data-lang="en"] { display: inline; }
+    @media (max-width: 600px) {
+      .card { padding: 20px 16px; }
+      h1 { font-size: 1.45rem; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="/privacy-policy">
+        <span>ChefCost Pro</span>
+        <span class="brand-badge">PDPA &amp; Google Play</span>
+      </a>
+      <div class="nav-actions">
+        <a class="nav-link" href="/terms" data-lang="th">ข้อกำหนดการใช้งาน</a>
+        <a class="nav-link" href="/terms" data-lang="en">Terms of Service</a>
+        <button type="button" class="lang-btn" id="langToggle" onclick="toggleLanguage()">English</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <article class="card">
+      <!-- THAI VERSION -->
+      <div data-lang="th">
+        <h1>นโยบายความเป็นส่วนตัว (Privacy Policy)</h1>
+        <p class="meta">แอปพลิเคชัน: <strong>ChefCost Pro</strong> &bull; เวอร์ชัน 2.0 (PDPA-2026.04) &bull; มีผลบังคับใช้: เมษายน 2569</p>
+
+        <div class="highlight-box">
+          <strong>สรุปสำคัญสำหรับผู้ใช้งาน:</strong> ChefCost Pro ออกแบบให้ข้อมูลสูตรอาหาร วัตถุดิบ และยอดขาย POS ถูกจัดเก็บในเครื่องของคุณเป็นหลัก (Local-First) และสำรองข้อมูลไปยัง Google Drive ส่วนตัวของคุณเฉพาะเมื่อคุณเปิดใช้งานการซิงก์เท่านั้น <strong>ไม่มีโฆษณา (No Ads) ไม่ขายข้อมูล และไม่เก็บเลขบัตรเครดิตหรือรหัสผ่านธนาคาร</strong>
+        </div>
+
+        <h2>1. ผู้ควบคุมข้อมูลส่วนบุคคลและช่องทางติดต่อ</h2>
+        <div class="info-grid">
+          <div class="info-item">
+            <strong>ชื่อแอปพลิเคชัน / ผู้ให้บริการ</strong>
+            ChefCost Pro (Application ID: <code>com.aistudio.menucost.kqzrmp</code>)
+          </div>
+          <div class="info-item">
+            <strong>อีเมลติดต่อผู้ควบคุมข้อมูล (DPO / Developer)</strong>
+            <a href="mailto:songponsonma.3340@gmail.com">songponsonma.3340@gmail.com</a>
+          </div>
+        </div>
+
+        <h2>2. ข้อมูลที่เราเข้าถึงและจัดเก็บ</h2>
+        <ul>
+          <li><strong>บัญชีผู้ใช้ Google Sign-In (กรณีเชื่อมต่อบัญชี):</strong> ชื่อ อีเมล และรูปโปรไฟล์ เพื่อใช้ยืนยันตัวตนเจ้าของบัญชีและผูกสิทธิ์การสำรอง/กู้คืนข้อมูลบนคลาวด์ส่วนตัว</li>
+          <li><strong>ข้อมูลสูตรอาหาร ต้นทุน วัตถุดิบ สต็อก และยอดขาย POS:</strong> จัดเก็บแบบ Local-First ในฐานข้อมูล Room SQLite บนอุปกรณ์ของคุณ และจะสำรองข้อมูลไปยังโฟลเดอร์ส่วนตัว <strong>Google Drive (<code>appDataFolder</code>)</strong> ของคุณเฉพาะเมื่อคุณเปิดใช้งานการซิงก์ (แอปไม่สามารถอ่าน แก้ไข หรือลบไฟล์อื่นใน Google Drive ของคุณได้)</li>
+          <li><strong>ข้อมูลการชำระเงินและแพ็กเกจสมาชิก:</strong> ดำเนินการผ่าน <strong>Google Play Billing</strong> อย่างเป็นทางการเท่านั้น แอป <strong>ไม่เก็บ</strong> หมายเลขบัตรเครดิต/เดบิต หรือรหัสผ่านธนาคารใดๆ</li>
+          <li><strong>ข้อมูล PromptPay QR สำหรับหน้า POS:</strong> เบอร์โทรศัพท์หรือเลขประจำตัวผู้เสียภาษีที่ร้านค้ากรอกเพื่อสร้าง QR Code รับเงิน จะถูกจัดเก็บเฉพาะในอุปกรณ์เพื่อสร้าง QR Code ภายในเครื่องเท่านั้น</li>
+          <li><strong>บันทึกความยินยอม (PDPA Consent Logs):</strong> บันทึกเวอร์ชันและวันเวลาที่คุณให้ความยินยอมหรือถอนความยินยอมภายในเครื่อง เพื่อความโปร่งใสและตรวจสอบได้ตามกฎหมาย</li>
+        </ul>
+
+        <h2>3. วัตถุประสงค์และระยะเวลาการเก็บรักษาข้อมูล</h2>
+        <ul>
+          <li><strong>วัตถุประสงค์:</strong> เพื่อคำนวณต้นทุนอาหารและตั้งราคาขาย จัดการวัตถุดิบและยอดขาย POS สำรองข้อมูลส่วนตัวข้ามอุปกรณ์ และตรวจสอบสิทธิ์แพ็กเกจที่ซื้อผ่าน Google Play</li>
+          <li><strong>ระยะเวลาการเก็บรักษา:</strong> ข้อมูลบนอุปกรณ์จะถูกเก็บไว้ตลอดระยะเวลาที่คุณใช้งานแอปจนกว่าคุณจะสั่งลบข้อมูลทั้งหมดหรือถอนการติดตั้ง ข้อมูลสำรองใน Google Drive (<code>appDataFolder</code>) จะถูกเก็บไว้ในบัญชี Google ของคุณเองจนกว่าคุณจะสั่งลบข้อมูลผ่านเมนู "ลบข้อมูลทั้งหมด" ในแอป หรือลบสิทธิ์ผ่านการตั้งค่าบัญชี Google</li>
+        </ul>
+
+        <h2>4. บริการของบุคคลที่สาม (Third-Party Services)</h2>
+        <ul>
+          <li><strong>Google Sign-In:</strong> ใช้เพื่อยืนยันตัวตน (Authentication) เท่านั้น</li>
+          <li><strong>Google Drive API (ขอบเขต <code>drive.appdata</code>):</strong> ใช้สำหรับพื้นที่สำรองข้อมูลส่วนตัวที่ซ่อนจากไฟล์ทั่วไปของผู้ใช้</li>
+          <li><strong>Google Play Billing:</strong> ใช้สำหรับประมวลผลการสมัครสมาชิกและการซื้อแพ็กเกจ</li>
+        </ul>
+        <p>ChefCost Pro ไม่มี SDK โฆษณา (Zero Ads) และไม่ส่งต่อ ขาย หรือให้เช่าข้อมูลส่วนบุคคลแก่บุคคลที่สามเพื่อการตลาด</p>
+
+        <h2>5. สิทธิของเจ้าของข้อมูลตาม พ.ร.บ. คุ้มครองข้อมูลส่วนบุคคล พ.ศ. 2562 (PDPA)</h2>
+        <ul>
+          <li><strong>สิทธิในการเข้าถึงและขอรับสำเนาข้อมูล (Data Portability):</strong> สามารถส่งออกข้อมูลร้านค้าทั้งหมดเป็นไฟล์ JSON และ CSV ได้ทันทีจากเมนู "ตั้งค่า &gt; ความเป็นส่วนตัวและกฎหมาย (PDPA &amp; Legal)"</li>
+          <li><strong>สิทธิในการถอนความยินยอม:</strong> สามารถจัดการหรือถอนความยินยอมการซิงก์คลาวด์และการแจ้งเตือนได้ทุกเมื่อภายในหน้าตั้งค่า</li>
+          <li><strong>สิทธิในการลบข้อมูล (Right to Erasure):</strong> สามารถลบข้อมูลทั้งหมดบนอุปกรณ์และไฟล์สำรองบน Google Drive (<code>appDataFolder</code>) ได้ด้วยตนเองทันทีในหน้าตั้งค่า หรือติดต่อผู้พัฒนาที่ <a href="mailto:songponsonma.3340@gmail.com">songponsonma.3340@gmail.com</a></li>
+          <li><strong>สิทธิในการแก้ไขข้อมูลให้ถูกต้องและสิทธิในการร้องเรียน:</strong> คุณสามารถแก้ไขข้อมูลร้านค้าและสูตรอาหารในแอปได้ตลอดเวลา หรือติดต่อผู้ควบคุมข้อมูลหากพบข้อสงสัย</li>
+        </ul>
+      </div>
+
+      <!-- ENGLISH VERSION -->
+      <div data-lang="en">
+        <h1>Privacy Policy</h1>
+        <p class="meta">Application: <strong>ChefCost Pro</strong> &bull; Version 2.0 (PDPA-2026.04) &bull; Effective Date: April 2026</p>
+
+        <div class="highlight-box">
+          <strong>Key Summary:</strong> ChefCost Pro is designed with a Local-First architecture. Your recipes, ingredients, inventory, and POS sales remain stored on your device and are only backed up to your personal Google Drive (<code>appDataFolder</code>) when you enable sync. <strong>No Ads, no data selling, and no storage of credit card numbers or banking passwords.</strong>
+        </div>
+
+        <h2>1. Data Controller &amp; Contact Information</h2>
+        <div class="info-grid">
+          <div class="info-item">
+            <strong>Application / Data Controller</strong>
+            ChefCost Pro (Application ID: <code>com.aistudio.menucost.kqzrmp</code>)
+          </div>
+          <div class="info-item">
+            <strong>Developer / Privacy Contact</strong>
+            <a href="mailto:songponsonma.3340@gmail.com">songponsonma.3340@gmail.com</a>
+          </div>
+        </div>
+
+        <h2>2. Data We Collect and Access</h2>
+        <ul>
+          <li><strong>Google Sign-In Account (when connected):</strong> Your name, email address, and profile photo used solely for account verification and linking your personal cloud backup.</li>
+          <li><strong>Recipes, Costing, Inventory &amp; POS Sales:</strong> Stored locally in Room SQLite on your device. Backed up to your private <strong>Google Drive (<code>appDataFolder</code>)</strong> only when sync is enabled (the app cannot read, modify, or delete any other files in your Drive).</li>
+          <li><strong>Payments &amp; Subscriptions:</strong> Handled strictly through official <strong>Google Play Billing</strong>. ChefCost Pro <strong>never</strong> collects or stores credit card numbers or banking passwords.</li>
+          <li><strong>POS PromptPay QR Identifier:</strong> Any phone number or Tax ID entered for POS PromptPay QR generation is stored strictly on-device solely to render local QR codes.</li>
+          <li><strong>PDPA Consent History:</strong> Consent timestamps and policy versions are stored locally for auditability under Thailand's PDPA B.E. 2562.</li>
+        </ul>
+
+        <h2>3. Purpose &amp; Data Retention</h2>
+        <ul>
+          <li><strong>Purpose:</strong> Menu recipe costing, pricing calculations, inventory/POS management, optional cross-device backup/restore, and verifying active Google Play entitlements.</li>
+          <li><strong>Retention Period:</strong> On-device data is retained while you use the app until you delete it or uninstall the app. Personal backups in Google Drive (<code>appDataFolder</code>) remain in your Google account until deleted via the in-app "Erase All Data" tool or via your Google Account Drive settings.</li>
+        </ul>
+
+        <h2>4. Third-Party Services</h2>
+        <ul>
+          <li><strong>Google Sign-In:</strong> Used strictly for user authentication.</li>
+          <li><strong>Google Drive API (<code>drive.appdata</code> scope):</strong> Used solely for isolated app backup storage inside your personal Drive.</li>
+          <li><strong>Google Play Billing:</strong> Used to process subscriptions and lifetime plan purchases.</li>
+        </ul>
+        <p>ChefCost Pro contains zero advertising SDKs (No Ads) and never sells, rents, or trades user data.</p>
+
+        <h2>5. Your Rights under Thailand PDPA B.E. 2562</h2>
+        <ul>
+          <li><strong>Right of Access &amp; Portability:</strong> Export all your shop data in JSON and CSV formats anytime under <em>Settings &gt; Privacy &amp; Legal (PDPA)</em>.</li>
+          <li><strong>Right to Withdraw Consent:</strong> Adjust or withdraw consent for cloud sync or notifications anytime in Settings.</li>
+          <li><strong>Right to Erasure:</strong> Permanently erase all on-device data and personal Google Drive (<code>appDataFolder</code>) backups directly in Settings, or email <a href="mailto:songponsonma.3340@gmail.com">songponsonma.3340@gmail.com</a>.</li>
+          <li><strong>Right to Rectification &amp; Inquiry:</strong> Edit shop records anytime in-app or contact the Data Controller for assistance.</li>
+        </ul>
+      </div>
+    </article>
+  </main>
+
+  <footer>
+    <span data-lang="th">&copy; 2026 ChefCost Pro &bull; <a href="/terms">ข้อกำหนดการใช้งาน (Terms of Service)</a> &bull; ติดต่อ: <a href="mailto:songponsonma.3340@gmail.com">songponsonma.3340@gmail.com</a></span>
+    <span data-lang="en">&copy; 2026 ChefCost Pro &bull; <a href="/terms">Terms of Service</a> &bull; Contact: <a href="mailto:songponsonma.3340@gmail.com">songponsonma.3340@gmail.com</a></span>
+  </footer>
+
+  <script>
+    function toggleLanguage() {
+      var body = document.body;
+      var btn = document.getElementById("langToggle");
+      var isEn = body.classList.toggle("en");
+      document.documentElement.lang = isEn ? "en" : "th";
+      btn.textContent = isEn ? "ภาษาไทย" : "English";
+    }
+    (function () {
+      var params = new URLSearchParams(window.location.search);
+      if (params.get("lang") === "en") {
+        toggleLanguage();
+      }
+    })();
+  </script>
+</body>
+</html>

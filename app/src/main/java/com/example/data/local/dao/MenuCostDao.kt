@@ -7,8 +7,12 @@ import androidx.room.Query
 import androidx.room.Transaction
 import com.example.data.local.entity.IngredientEntity
 import com.example.data.local.entity.MenuEntity
+import com.example.data.local.entity.PdpaConsentEntity
 import com.example.data.local.entity.PriceHistoryEntity
+import com.example.data.local.entity.ProductEntity
 import com.example.data.local.entity.RecipeItemEntity
+import com.example.data.local.entity.RecommendedItemEntity
+import com.example.data.local.entity.StockMovementEntity
 import com.example.data.local.entity.UserProfileEntity
 import com.example.domain.model.SyncStatus
 import kotlinx.coroutines.flow.Flow
@@ -78,6 +82,9 @@ interface MenuCostDao {
     suspend fun upsertRecipeItems(items: List<RecipeItemEntity>)
 
     // Price History
+    @Query("SELECT * FROM price_history ORDER BY changedAt DESC")
+    suspend fun getRecentPriceHistoryOnce(): List<PriceHistoryEntity>
+
     @Query("SELECT * FROM price_history ORDER BY changedAt DESC LIMIT 50")
     fun observeRecentPriceHistory(): Flow<List<PriceHistoryEntity>>
 
@@ -89,6 +96,70 @@ interface MenuCostDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertPriceHistoryList(entries: List<PriceHistoryEntity>)
+
+    // Products
+    @Query("SELECT * FROM products WHERE isDeleted = 0 ORDER BY name ASC")
+    fun observeProducts(): Flow<List<ProductEntity>>
+
+    @Query("SELECT * FROM products")
+    suspend fun getAllProductsIncludingDeleted(): List<ProductEntity>
+
+    @Query("SELECT * FROM products WHERE id = :id LIMIT 1")
+    suspend fun getProductById(id: String): ProductEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertProduct(product: ProductEntity)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertProducts(products: List<ProductEntity>)
+
+    // Stock Movements
+    @Query("SELECT * FROM stock_movements ORDER BY createdAt DESC LIMIT 100")
+    fun observeRecentStockMovements(): Flow<List<StockMovementEntity>>
+
+    @Query("SELECT * FROM stock_movements")
+    suspend fun getAllStockMovements(): List<StockMovementEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertStockMovement(movement: StockMovementEntity)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertStockMovements(movements: List<StockMovementEntity>)
+
+    // Recommended Gear & Suppliers (No Ads)
+    @Query("SELECT * FROM recommended_items WHERE isActive = 1 ORDER BY sortOrder ASC")
+    fun observeRecommendedItems(): Flow<List<RecommendedItemEntity>>
+
+    @Query("SELECT * FROM recommended_items")
+    suspend fun getAllRecommendedItemsOnce(): List<RecommendedItemEntity>
+
+    @Query("SELECT COUNT(*) FROM recommended_items")
+    suspend fun getRecommendedItemsCount(): Int
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertRecommendedItems(items: List<RecommendedItemEntity>)
+
+    @Transaction
+    suspend fun applyIngredientStockUpdatesAndMovements(
+        updatedIngredients: List<IngredientEntity>,
+        movements: List<StockMovementEntity>
+    ) {
+        if (updatedIngredients.isNotEmpty()) {
+            upsertIngredients(updatedIngredients)
+        }
+        if (movements.isNotEmpty()) {
+            insertStockMovements(movements)
+        }
+    }
+
+    @Transaction
+    suspend fun applyProductStockUpdateAndMovement(
+        updatedProduct: ProductEntity,
+        movement: StockMovementEntity
+    ) {
+        upsertProduct(updatedProduct)
+        insertStockMovement(movement)
+    }
 
     // Guest-to-User Account Linking (Atomic Migration without data loss)
     @Query("UPDATE ingredients SET userId = :newUserId, syncStatus = :pendingStatus, updatedAt = :now WHERE userId = :guestUserId")
@@ -103,6 +174,12 @@ interface MenuCostDao {
     @Query("UPDATE price_history SET userId = :newUserId WHERE userId = :guestUserId")
     suspend fun migratePriceHistoryUser(guestUserId: String, newUserId: String)
 
+    @Query("UPDATE products SET userId = :newUserId, syncStatus = :pendingStatus, updatedAt = :now WHERE userId = :guestUserId")
+    suspend fun migrateProductUser(guestUserId: String, newUserId: String, pendingStatus: String, now: Long)
+
+    @Query("UPDATE stock_movements SET userId = :newUserId, syncStatus = :pendingStatus WHERE userId = :guestUserId")
+    suspend fun migrateStockMovementUser(guestUserId: String, newUserId: String, pendingStatus: String)
+
     @Transaction
     suspend fun linkGuestDataToUser(
         guestUserId: String,
@@ -115,16 +192,59 @@ interface MenuCostDao {
         migrateMenuUser(guestUserId, newUserId, pending, now)
         migrateRecipeItemUser(guestUserId, newUserId, pending, now)
         migratePriceHistoryUser(guestUserId, newUserId)
+        migrateProductUser(guestUserId, newUserId, pending, now)
+        migrateStockMovementUser(guestUserId, newUserId, pending)
         clearProfiles()
         upsertProfile(newProfile)
     }
 
-    @Query("UPDATE ingredients SET syncStatus = :status WHERE userId = :userId")
-    suspend fun markAllIngredientsSyncStatus(userId: String, status: String)
+    // PDPA Consent History
+    @Query("SELECT * FROM pdpa_consents ORDER BY consentedAt DESC LIMIT 1")
+    fun observeLatestPdpaConsent(): Flow<PdpaConsentEntity?>
 
-    @Query("UPDATE menus SET syncStatus = :status WHERE userId = :userId")
-    suspend fun markAllMenusSyncStatus(userId: String, status: String)
+    @Query("SELECT * FROM pdpa_consents ORDER BY consentedAt DESC LIMIT 1")
+    suspend fun getLatestPdpaConsentOnce(): PdpaConsentEntity?
 
-    @Query("UPDATE recipe_items SET syncStatus = :status WHERE userId = :userId")
-    suspend fun markAllRecipeItemsSyncStatus(userId: String, status: String)
+    @Query("SELECT * FROM pdpa_consents ORDER BY consentedAt DESC")
+    suspend fun getAllPdpaConsentsOnce(): List<PdpaConsentEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertPdpaConsent(consent: PdpaConsentEntity)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertPdpaConsents(consents: List<PdpaConsentEntity>)
+
+    // Right to Erasure (Delete all user & store data from local Room database)
+    @Query("DELETE FROM ingredients")
+    suspend fun clearIngredients()
+
+    @Query("DELETE FROM menus")
+    suspend fun clearMenus()
+
+    @Query("DELETE FROM recipe_items")
+    suspend fun clearRecipeItems()
+
+    @Query("DELETE FROM price_history")
+    suspend fun clearPriceHistory()
+
+    @Query("DELETE FROM products")
+    suspend fun clearProducts()
+
+    @Query("DELETE FROM stock_movements")
+    suspend fun clearStockMovements()
+
+    @Query("DELETE FROM pdpa_consents")
+    suspend fun clearPdpaConsents()
+
+    @Transaction
+    suspend fun clearAllMenuCostTables() {
+        clearRecipeItems()
+        clearMenus()
+        clearPriceHistory()
+        clearStockMovements()
+        clearProducts()
+        clearIngredients()
+        clearProfiles()
+        clearPdpaConsents()
+    }
 }

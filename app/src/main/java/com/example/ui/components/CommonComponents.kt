@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -22,7 +21,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.CloudSync
-import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -34,7 +32,6 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuAnchorType
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -53,7 +50,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.data.local.AuthSessionState
@@ -137,17 +133,11 @@ fun SyncStatusPill(
             MaterialTheme.colorScheme.onErrorContainer,
             "พบขัดแย้ง"
         )
-        syncStatus == SyncStatus.PENDING -> Quad(
-            Icons.Default.CloudSync,
-            MaterialTheme.colorScheme.tertiaryContainer,
-            MaterialTheme.colorScheme.onTertiaryContainer,
-            "รอซิงก์ ($pendingCount)"
-        )
         else -> Quad(
             Icons.Default.CloudDone,
             MaterialTheme.colorScheme.primaryContainer,
             MaterialTheme.colorScheme.onPrimaryContainer,
-            "Synced"
+            "บันทึกในเครื่องแล้ว"
         )
     }
 
@@ -349,7 +339,16 @@ fun CreateMenuDialog(
 fun IngredientEditorDialog(
     initial: IngredientEntity?,
     onDismiss: () -> Unit,
-    onSave: (name: String, category: String, buyPrice: Double, buyQty: Double, buyUnit: MeasureUnit, yieldPercent: Double) -> Unit
+    onSave: (
+        name: String,
+        category: String,
+        buyPrice: Double,
+        buyQty: Double,
+        buyUnit: MeasureUnit,
+        yieldPercent: Double,
+        minStockBaseQty: Double,
+        initialStockBaseQty: Double?
+    ) -> Unit
 ) {
     var name by remember { mutableStateOf(initial?.name ?: "") }
     var category by remember { mutableStateOf(initial?.category ?: "วัตถุดิบทั่วไป") }
@@ -357,6 +356,8 @@ fun IngredientEditorDialog(
     var buyQtyText by remember { mutableStateOf(initial?.buyQty?.let { formatQty(it).replace(",", "") } ?: "1") }
     var selectedUnit by remember { mutableStateOf(initial?.let { MeasureUnit.fromCode(it.buyUnit) } ?: MeasureUnit.KG) }
     var yieldText by remember { mutableStateOf(initial?.yieldPercent?.let { formatQty(it).replace(",", "") } ?: "100") }
+    var initialStockText by remember { mutableStateOf(if (initial == null) "0" else "") }
+    var minStockText by remember { mutableStateOf(initial?.minStockBaseQty?.let { formatQty(it).replace(",", "") } ?: "0") }
     var unitMenuExpanded by remember { mutableStateOf(false) }
 
     val previewCostPerBase = remember(buyPriceText, buyQtyText, selectedUnit, yieldText) {
@@ -460,6 +461,31 @@ fun IngredientEditorDialog(
                         .testTag("ingredient_yield_input")
                 )
 
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (initial == null) {
+                        OutlinedTextField(
+                            value = initialStockText,
+                            onValueChange = { initialStockText = it },
+                            label = { Text("สต็อกตั้งต้น (${selectedUnit.baseCode})") },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                            singleLine = true,
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("ingredient_initial_stock_input")
+                        )
+                    }
+                    OutlinedTextField(
+                        value = minStockText,
+                        onValueChange = { minStockText = it },
+                        label = { Text("แจ้งเตือนขั้นต่ำ (${selectedUnit.baseCode})") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        singleLine = true,
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("ingredient_min_stock_input")
+                    )
+                }
+
                 Surface(
                     color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f),
                     shape = RoundedCornerShape(12.dp)
@@ -491,7 +517,9 @@ fun IngredientEditorDialog(
                         buyPriceText.toDoubleOrNull() ?: 0.0,
                         (buyQtyText.toDoubleOrNull() ?: 1.0).coerceAtLeast(0.01),
                         selectedUnit,
-                        (yieldText.toDoubleOrNull() ?: 100.0).coerceIn(1.0, 100.0)
+                        (yieldText.toDoubleOrNull() ?: 100.0).coerceIn(1.0, 100.0),
+                        (minStockText.toDoubleOrNull() ?: 0.0).coerceAtLeast(0.0),
+                        if (initial == null) (initialStockText.toDoubleOrNull() ?: 0.0).coerceAtLeast(0.0) else null
                     )
                 },
                 enabled = name.isNotBlank() && (buyPriceText.toDoubleOrNull() ?: -1.0) >= 0.0,
@@ -631,151 +659,3 @@ fun PriceHistoryDialog(
     )
 }
 
-@Composable
-fun AuthLinkingDialog(
-    isSupabaseConfigured: Boolean,
-    isSyncing: Boolean,
-    onDismiss: () -> Unit,
-    onSubmitAuth: (email: String, password: String, isSignUp: Boolean, provider: String, onDone: (Boolean, String) -> Unit) -> Unit
-) {
-    var email by remember { mutableStateOf("") }
-    var password by remember { mutableStateOf("") }
-    var isSignUp by remember { mutableStateOf(false) }
-    var errorMessage by remember { mutableStateOf<String?>(null) }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(if (isSignUp) "สมัครสมาชิก & ผูกข้อมูล" else "เข้าสู่ระบบ & ผูกข้อมูล") },
-        text = {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Surface(
-                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
-                    shape = RoundedCornerShape(12.dp)
-                ) {
-                    Text(
-                        text = "Account Linking: สูตรและวัตถุดิบที่คุณสร้างไว้ในโหมด Guest จะถูกย้ายเข้าบัญชีนี้โดยอัตโนมัติ ไม่สูญหาย",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.padding(10.dp)
-                    )
-                }
-
-                if (!isSupabaseConfigured) {
-                    Text(
-                        text = "โหมด Offline-First: ระบบจะผูกข้อมูลเข้ากับบัญชีในเครื่องทันที และพร้อมซิงก์ขึ้น Supabase เมื่อเชื่อมต่อ URL/Anon Key",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-
-                OutlinedButton(
-                    onClick = {
-                        val googleEmail = email.trim().ifBlank { "owner.cafe@gmail.com" }
-                        onSubmitAuth(googleEmail, "", false, "google") { ok, msg ->
-                            if (ok) onDismiss() else errorMessage = msg
-                        }
-                    },
-                    enabled = !isSyncing,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(48.dp)
-                        .testTag("google_signin_button")
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(20.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.primaryContainer),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text("G", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
-                    }
-                    Spacer(Modifier.width(8.dp))
-                    Text("ดำเนินการต่อด้วย Google")
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(Modifier.weight(1f).height(1.dp).background(MaterialTheme.colorScheme.outline))
-                    Text("  หรือใช้อีเมล  ", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Box(Modifier.weight(1f).height(1.dp).background(MaterialTheme.colorScheme.outline))
-                }
-
-                OutlinedTextField(
-                    value = email,
-                    onValueChange = {
-                        email = it
-                        errorMessage = null
-                    },
-                    label = { Text("อีเมล") },
-                    placeholder = { Text("chef@yourcafe.com") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
-                    singleLine = true,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("auth_email_input")
-                )
-
-                OutlinedTextField(
-                    value = password,
-                    onValueChange = {
-                        password = it
-                        errorMessage = null
-                    },
-                    label = { Text("รหัสผ่าน (อย่างน้อย 6 ตัว)") },
-                    visualTransformation = PasswordVisualTransformation(),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                    singleLine = true,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("auth_password_input")
-                )
-
-                if (errorMessage != null) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.ErrorOutline,
-                            contentDescription = "ข้อผิดพลาด",
-                            tint = MaterialTheme.colorScheme.error,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Text(errorMessage!!, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
-                    }
-                }
-
-                TextButton(
-                    onClick = { isSignUp = !isSignUp },
-                    modifier = Modifier.align(Alignment.End)
-                ) {
-                    Text(if (isSignUp) "มีบัญชีแล้ว? เข้าสู่ระบบ" else "ยังไม่มีบัญชี? สมัครสมาชิกใหม่")
-                }
-            }
-        },
-        confirmButton = {
-            Button(
-                onClick = {
-                    onSubmitAuth(email, password, isSignUp, "email") { ok, msg ->
-                        if (ok) onDismiss() else errorMessage = msg
-                    }
-                },
-                enabled = !isSyncing,
-                modifier = Modifier.testTag("auth_submit_button")
-            ) {
-                Text(if (isSignUp) "สมัครและผูกข้อมูล" else "เข้าสู่ระบบ")
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text("ไว้ทีหลัง") }
-        }
-    )
-}

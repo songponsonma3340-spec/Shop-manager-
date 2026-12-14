@@ -4,6 +4,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -13,25 +14,34 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Scale
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.ShoppingBag
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -40,6 +50,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.ui.components.LedgerCard
 import com.example.ui.components.ProfitHealthBadge
+import com.example.ui.components.RecommendedGearDialog
 import com.example.ui.components.formatPercent
 import com.example.ui.components.formatQty
 import com.example.ui.components.formatThb
@@ -54,8 +65,10 @@ fun MenusScreen(
     onBatchScaleChange: (String, Double) -> Unit,
     onOpenMenuDetail: (String) -> Unit,
     onOpenCreateMenu: () -> Unit,
+    onOpenPlansSettings: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
+    var showRecommendedGear by remember { mutableStateOf(false) }
     val categories = listOf("ทั้งหมด", "เครื่องดื่ม", "อาหารจานหลัก", "เบเกอรี่", "สูตรย่อย")
     val filteredMenus = uiState.menus.filter { menu ->
         val matchesCategory = when (uiState.selectedMenuCategory) {
@@ -92,7 +105,38 @@ fun MenusScreen(
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Text("เมนูและสูตรอาหาร", style = MaterialTheme.typography.headlineSmall)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "เมนูและสูตรอาหาร (ไม่จำกัดรายการ)",
+                            style = MaterialTheme.typography.headlineSmall,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = "สูตรอาหารและเมนูหลัก ${uiState.regularMenus.size} รายการ • ไม่จำกัดจำนวน • คำนวณต้นทุน & GP เต็มระบบ",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    if (uiState.recommendedItems.isNotEmpty()) {
+                        OutlinedButton(
+                            onClick = { showRecommendedGear = true },
+                            modifier = Modifier
+                                .height(48.dp)
+                                .testTag("menus_recommended_gear_button"),
+                            contentPadding = PaddingValues(horizontal = 12.dp)
+                        ) {
+                            Icon(Icons.Default.ShoppingBag, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.size(6.dp))
+                            Text("อุปกรณ์ที่แนะนำ", style = MaterialTheme.typography.labelMedium)
+                        }
+                    }
+                }
 
                 OutlinedTextField(
                     value = uiState.menuSearchQuery,
@@ -130,30 +174,38 @@ fun MenusScreen(
                 }
             }
 
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 88.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                if (filteredMenus.isEmpty()) {
-                    item {
-                        LedgerCard(modifier = Modifier.fillMaxWidth()) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(28.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    "ไม่พบเมนูที่ค้นหา ลองเปลี่ยนหมวดหมู่หรือสร้างเมนูใหม่",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
+            BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                val columnCount = when {
+                    maxWidth >= 960.dp -> 3
+                    maxWidth >= 600.dp -> 2
+                    else -> 1
+                }
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(columnCount),
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 88.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    if (filteredMenus.isEmpty()) {
+                        item(span = { GridItemSpan(maxLineSpan) }) {
+                            LedgerCard(modifier = Modifier.fillMaxWidth()) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(28.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        "ไม่พบเมนูที่ค้นหา ลองเปลี่ยนหมวดหมู่หรือสร้างเมนูใหม่",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
                             }
                         }
-                    }
-                } else {
-                    items(filteredMenus, key = { it.id }) { menu ->
+                    } else {
+                        items(filteredMenus, key = { it.id }) { menu ->
                         val analysis = uiState.analysesByMenuId[menu.id]
                         if (analysis != null) {
                             val currentMultiplier = uiState.batchMultipliers[menu.id] ?: 1.0
@@ -247,7 +299,11 @@ fun MenusScreen(
                                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                             modifier = Modifier.size(16.dp)
                                         )
-                                        Text("สเกล:", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        Text(
+                                            text = if (uiState.planEntitlements.canUseBatchScaler) "สเกล:" else "สเกล (Pro):",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
                                         listOf(1.0, 2.0, 5.0, 10.0).forEach { mult ->
                                             val selected = kotlin.math.abs(currentMultiplier - mult) < 0.01
                                             Surface(
@@ -272,8 +328,17 @@ fun MenusScreen(
                         }
                     }
                 }
+                }
             }
         }
+    }
+
+    if (showRecommendedGear) {
+        RecommendedGearDialog(
+            items = uiState.recommendedItems,
+            language = uiState.language,
+            onDismiss = { showRecommendedGear = false }
+        )
     }
 }
 

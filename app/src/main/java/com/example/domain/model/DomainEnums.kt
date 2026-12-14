@@ -73,3 +73,154 @@ enum class ProfitHealth(val labelTh: String) {
     TIGHT("กำไรตึง"),
     LOSS("เสี่ยงขาดทุน")
 }
+
+enum class StockTargetType(val wireValue: String) {
+    INGREDIENT("ingredient"),
+    PRODUCT("product");
+
+    companion object {
+        fun fromWire(value: String): StockTargetType =
+            entries.firstOrNull { it.wireValue.equals(value, ignoreCase = true) } ?: INGREDIENT
+    }
+}
+
+enum class StockMovementType(
+    val wireValue: String,
+    val labelTh: String,
+    val labelEn: String
+) {
+    STOCK_IN("stock_in", "รับสินค้าเข้า", "Stock In"),
+    STOCK_OUT("stock_out", "เบิก/ตัดสต็อก", "Stock Out"),
+    ADJUSTMENT("adjustment", "ปรับยอดสต็อก", "Adjustment"),
+    RECIPE_DEDUCTION("recipe_deduction", "ตัดสต็อกตามสูตร", "Recipe Deduction");
+
+    fun label(language: AppLanguage): String =
+        if (language == AppLanguage.TH) labelTh else labelEn
+
+    companion object {
+        fun fromWire(value: String): StockMovementType =
+            entries.firstOrNull { it.wireValue.equals(value, ignoreCase = true) } ?: ADJUSTMENT
+    }
+}
+
+enum class OrderChannel(val wireValue: String, val labelTh: String, val labelEn: String) {
+    DINE_IN("dine_in", "หน้าร้าน", "Dine-in"),
+    TAKEAWAY("takeaway", "กลับบ้าน", "Takeaway"),
+    DELIVERY("delivery", "เดลิเวอรี", "Delivery");
+
+    fun label(language: AppLanguage): String = if (language == AppLanguage.TH) labelTh else labelEn
+
+    companion object {
+        fun fromWire(value: String): OrderChannel =
+            entries.firstOrNull { it.wireValue.equals(value, ignoreCase = true) } ?: DINE_IN
+    }
+}
+
+enum class OrderStatus(val wireValue: String, val labelTh: String, val labelEn: String) {
+    COMPLETED("completed", "สำเร็จ", "Completed"),
+    VOIDED("voided", "ยกเลิกบิล", "Voided"),
+    REFUNDED("refunded", "คืนเงิน", "Refunded");
+
+    fun label(language: AppLanguage): String = if (language == AppLanguage.TH) labelTh else labelEn
+
+    companion object {
+        fun fromWire(value: String): OrderStatus =
+            entries.firstOrNull { it.wireValue.equals(value, ignoreCase = true) } ?: COMPLETED
+    }
+}
+
+enum class PaymentMethod(val wireValue: String, val labelTh: String, val labelEn: String) {
+    CASH("cash", "เงินสด", "Cash"),
+    PROMPTPAY_QR("promptpay_qr", "PromptPay QR", "PromptPay QR"),
+    TRANSFER("transfer", "โอนเงิน", "Transfer");
+
+    fun label(language: AppLanguage): String = if (language == AppLanguage.TH) labelTh else labelEn
+
+    companion object {
+        fun fromWire(value: String): PaymentMethod =
+            entries.firstOrNull { it.wireValue.equals(value, ignoreCase = true) } ?: CASH
+    }
+}
+
+enum class StaffRole(val wireValue: String, val labelTh: String, val labelEn: String) {
+    OWNER("OWNER", "เจ้าของร้าน", "Owner"),
+    MANAGER("MANAGER", "ผู้จัดการ", "Manager"),
+    CASHIER("CASHIER", "แคชเชียร์", "Cashier"),
+    CHEF("CHEF", "เชฟ/ครัว", "Chef");
+
+    fun label(language: AppLanguage): String = if (language == AppLanguage.TH) labelTh else labelEn
+
+    companion object {
+        fun fromWire(value: String): StaffRole =
+            entries.firstOrNull { it.wireValue.equals(value, ignoreCase = true) } ?: OWNER
+    }
+}
+
+enum class LeaveType(val wireValue: String, val labelTh: String, val labelEn: String) {
+    SICK("sick", "ลาป่วย", "Sick Leave"),
+    PERSONAL("personal", "ลากิจ", "Personal Leave"),
+    ANNUAL("annual", "ลาพักร้อน", "Annual Leave");
+
+    fun label(language: AppLanguage): String = if (language == AppLanguage.TH) labelTh else labelEn
+
+    companion object {
+        fun fromWire(value: String): LeaveType =
+            entries.firstOrNull { it.wireValue.equals(value, ignoreCase = true) } ?: PERSONAL
+    }
+}
+
+enum class LeaveStatus(val wireValue: String, val labelTh: String, val labelEn: String) {
+    PENDING("pending", "รออนุมัติ", "Pending"),
+    APPROVED("approved", "อนุมัติแล้ว", "Approved"),
+    REJECTED("rejected", "ไม่อนุมัติ", "Rejected");
+
+    fun label(language: AppLanguage): String = if (language == AppLanguage.TH) labelTh else labelEn
+
+    companion object {
+        fun fromWire(value: String): LeaveStatus =
+            entries.firstOrNull { it.wireValue.equals(value, ignoreCase = true) } ?: PENDING
+    }
+}
+
+enum class PayrollStatus(val wireValue: String, val labelTh: String, val labelEn: String) {
+    DRAFT("draft", "ร่างคำนวณ", "Draft"),
+    APPROVED("approved", "อนุมัติจ่าย", "Approved"),
+    PAID("paid", "จ่ายแล้ว", "Paid");
+
+    fun label(language: AppLanguage): String = if (language == AppLanguage.TH) labelTh else labelEn
+
+    companion object {
+        fun fromWire(value: String): PayrollStatus =
+            entries.firstOrNull { it.wireValue.equals(value, ignoreCase = true) } ?: DRAFT
+    }
+}
+
+enum class ExpenseCategory(val wireValue: String, val labelTh: String, val labelEn: String) {
+    SUPPLIER("supplier", "ซื้อวัตถุดิบ/สินค้า", "Supplier"),
+    RENT("rent", "ค่าเช่าร้าน", "Rent"),
+    UTILITIES("utilities", "ค่าน้ำ-ค่าไฟ-เน็ต", "Utilities"),
+    SALARY("salary", "ค่าจ้างพนักงาน", "Payroll"),
+    MARKETING("marketing", "การตลาด/โฆษณา", "Marketing"),
+    OTHER("other", "ค่าใช้จ่ายอื่นๆ", "Other");
+
+    fun label(language: AppLanguage): String = if (language == AppLanguage.TH) labelTh else labelEn
+
+    companion object {
+        fun fromWire(value: String): ExpenseCategory =
+            entries.firstOrNull { it.wireValue.equals(value, ignoreCase = true) } ?: OTHER
+    }
+}
+
+enum class AppPermission(val wireValue: String, val labelTh: String, val labelEn: String) {
+    POS_CHECKOUT("pos_checkout", "ขายหน้าร้าน POS", "POS Checkout"),
+    VOID_REFUND("void_refund", "ยกเลิกบิล/คืนเงิน", "Void / Refund Orders"),
+    MANAGE_INVENTORY("manage_inventory", "จัดการสินค้าและสต็อก", "Products & Stock"),
+    MANAGE_RECIPES("manage_recipes", "แก้ไขสูตรอาหารและราคา", "Recipes & Costing"),
+    MANAGE_HR_LEAVE("manage_hr_leave", "อนุมัติวันลาและกะงาน", "Approve Leave & Attendance"),
+    APPROVE_PAYROLL("approve_payroll", "อนุมัติเงินเดือน", "Approve Payroll"),
+    MANAGE_EXPENSES("manage_expenses", "จัดการรายจ่าย", "Manage Expenses"),
+    VIEW_REPORTS("view_reports", "ดูรายงานการเงิน/ส่งออก", "Reports & Export"),
+    MANAGE_PERMISSIONS("manage_permissions", "จัดการสิทธิ์และดู Audit Log", "Permissions & Audit Logs");
+
+    fun label(language: AppLanguage): String = if (language == AppLanguage.TH) labelTh else labelEn
+}

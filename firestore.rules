@@ -1,0 +1,640 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ------------------------------------------------------------------------
+    // Primitive Helpers
+    // ------------------------------------------------------------------------
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidStoreId(storeId) {
+      return storeId is string && storeId.size() >= 1 && storeId.size() <= 80 && storeId.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // ------------------------------------------------------------------------
+    // Entity Validation Blueprints
+    // ------------------------------------------------------------------------
+    function isValidUserProfile(data) {
+      return data.userId is string &&
+        data.userId == request.auth.uid &&
+        (!('storeId' in data) || isValidStoreId(data.storeId)) &&
+        (!('storeName' in data) || (data.storeName is string && data.storeName.size() >= 1 && data.storeName.size() <= 120)) &&
+        (!('promptPayId' in data) || (data.promptPayId is string && data.promptPayId.size() <= 30)) &&
+        (!('activeRole' in data) || data.activeRole in ['OWNER', 'MANAGER', 'CASHIER', 'CHEF']) &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100 &&
+        data.planTier in ['free', 'pro_monthly', 'lifetime'] &&
+        (!('referralCode' in data) || (data.referralCode is string && data.referralCode.size() <= 24)) &&
+        (!('referredBy' in data) || (data.referredBy is string && data.referredBy.size() <= 24)) &&
+        (!('referralCount' in data) || (data.referralCount is int && data.referralCount >= 0)) &&
+        (!('bonusProUntil' in data) || (data.bonusProUntil is int && data.bonusProUntil >= 0)) &&
+        data.defaultGpPercent is number && data.defaultGpPercent >= 0 && data.defaultGpPercent <= 95 &&
+        data.defaultVatPercent is number && data.defaultVatPercent >= 0 && data.defaultVatPercent <= 100 &&
+        data.defaultOverheadPercent is number && data.defaultOverheadPercent >= 0 && data.defaultOverheadPercent <= 200 &&
+        data.targetFoodCostPercent is number && data.targetFoodCostPercent >= 5 && data.targetFoodCostPercent <= 95 &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidIngredient(data) {
+      return data.userId is string &&
+        data.userId == request.auth.uid &&
+        (!('storeId' in data) || isValidStoreId(data.storeId)) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+        data.category is string && data.category.size() >= 1 && data.category.size() <= 80 &&
+        data.buyPrice is number && data.buyPrice >= 0 && data.buyPrice <= 10000000 &&
+        data.buyQty is number && data.buyQty > 0 && data.buyQty <= 1000000 &&
+        data.buyUnit is string && data.buyUnit.size() >= 1 && data.buyUnit.size() <= 30 &&
+        data.yieldPercent is number && data.yieldPercent >= 1 && data.yieldPercent <= 100 &&
+        data.costPerBaseUnit is number && data.costPerBaseUnit >= 0 &&
+        (!('stockBaseQty' in data) || (data.stockBaseQty is number && data.stockBaseQty >= 0 && data.stockBaseQty <= 100000000)) &&
+        (!('minStockBaseQty' in data) || (data.minStockBaseQty is number && data.minStockBaseQty >= 0 && data.minStockBaseQty <= 100000000)) &&
+        data.deleted is bool &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidMenu(data) {
+      return data.userId is string &&
+        data.userId == request.auth.uid &&
+        (!('storeId' in data) || isValidStoreId(data.storeId)) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+        data.category is string && data.category.size() >= 1 && data.category.size() <= 80 &&
+        data.sellingPrice is number && data.sellingPrice >= 0 && data.sellingPrice <= 10000000 &&
+        data.deliveryPrice is number && data.deliveryPrice >= 0 && data.deliveryPrice <= 10000000 &&
+        data.gpPercent is number && data.gpPercent >= 0 && data.gpPercent <= 95 &&
+        data.vatPercent is number && data.vatPercent >= 0 && data.vatPercent <= 100 &&
+        data.overheadPercent is number && data.overheadPercent >= 0 && data.overheadPercent <= 200 &&
+        data.targetFoodCostPercent is number && data.targetFoodCostPercent >= 5 && data.targetFoodCostPercent <= 95 &&
+        data.subRecipe is bool &&
+        data.subRecipeYieldQty is number && data.subRecipeYieldQty > 0 && data.subRecipeYieldQty <= 1000000 &&
+        data.subRecipeYieldUnit is string && data.subRecipeYieldUnit.size() >= 1 && data.subRecipeYieldUnit.size() <= 30 &&
+        data.deleted is bool &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidRecipeItem(data) {
+      return data.userId is string &&
+        data.userId == request.auth.uid &&
+        (!('storeId' in data) || isValidStoreId(data.storeId)) &&
+        data.menuId is string && isValidId(data.menuId) &&
+        data.itemType in ['ingredient', 'sub_recipe', 'packaging'] &&
+        (!('referenceId' in data) || data.referenceId == null || isValidId(data.referenceId)) &&
+        data.customName is string && data.customName.size() <= 120 &&
+        data.unitCost is number && data.unitCost >= 0 && data.unitCost <= 10000000 &&
+        data.useQty is number && data.useQty > 0 && data.useQty <= 1000000 &&
+        data.useUnit is string && data.useUnit.size() >= 1 && data.useUnit.size() <= 30 &&
+        data.deleted is bool &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidPriceHistory(data) {
+      return data.userId is string &&
+        data.userId == request.auth.uid &&
+        (!('storeId' in data) || isValidStoreId(data.storeId)) &&
+        data.ingredientId is string && isValidId(data.ingredientId) &&
+        data.ingredientName is string && data.ingredientName.size() >= 1 && data.ingredientName.size() <= 120 &&
+        data.oldPrice is number && data.oldPrice >= 0 && data.oldPrice <= 10000000 &&
+        data.newPrice is number && data.newPrice >= 0 && data.newPrice <= 10000000 &&
+        data.changedAt is timestamp && data.changedAt <= request.time;
+    }
+
+    function isValidProduct(data) {
+      return data.userId is string &&
+        data.userId == request.auth.uid &&
+        isValidStoreId(data.storeId) &&
+        data.sku is string && data.sku.size() <= 64 &&
+        data.barcode is string && data.barcode.size() <= 64 &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+        data.category is string && data.category.size() >= 1 && data.category.size() <= 80 &&
+        (!('linkedMenuId' in data) || data.linkedMenuId == null || isValidId(data.linkedMenuId)) &&
+        data.sellingPrice is number && data.sellingPrice >= 0 && data.sellingPrice <= 10000000 &&
+        data.costPrice is number && data.costPrice >= 0 && data.costPrice <= 10000000 &&
+        data.stockUnit is string && data.stockUnit.size() >= 1 && data.stockUnit.size() <= 30 &&
+        data.currentStock is number && data.currentStock >= 0 && data.currentStock <= 100000000 &&
+        data.minStockThreshold is number && data.minStockThreshold >= 0 && data.minStockThreshold <= 100000000 &&
+        data.trackStock is bool &&
+        data.deleted is bool &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidStockMovement(data) {
+      return data.userId is string &&
+        data.userId == request.auth.uid &&
+        isValidStoreId(data.storeId) &&
+        data.targetType in ['ingredient', 'product'] &&
+        data.targetId is string && isValidId(data.targetId) &&
+        data.targetName is string && data.targetName.size() >= 1 && data.targetName.size() <= 120 &&
+        data.movementType in ['stock_in', 'stock_out', 'adjustment', 'recipe_deduction'] &&
+        data.quantityDeltaBase is number && data.quantityDeltaBase >= -100000000 && data.quantityDeltaBase <= 100000000 &&
+        data.balanceAfterBase is number && data.balanceAfterBase >= 0 && data.balanceAfterBase <= 100000000 &&
+        data.unitCode is string && data.unitCode.size() >= 1 && data.unitCode.size() <= 30 &&
+        data.unitCostAtTime is number && data.unitCostAtTime >= 0 && data.unitCostAtTime <= 10000000 &&
+        data.note is string && data.note.size() <= 240 &&
+        (!('referenceMenuId' in data) || data.referenceMenuId == null || isValidId(data.referenceMenuId)) &&
+        data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    // ------------------------------------------------------------------------
+    // Collection Rules (Per-User Scoped Subcollections)
+    // ------------------------------------------------------------------------
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+      allow create: if isOwner(userId) &&
+        isValidId(userId) &&
+        incoming().keys().hasAll([
+          'userId', 'displayName', 'planTier', 'defaultGpPercent',
+          'defaultVatPercent', 'defaultOverheadPercent', 'targetFoodCostPercent',
+          'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'storeId', 'storeName', 'promptPayId', 'activeRole',
+          'displayName', 'planTier', 'referralCode', 'referredBy', 'referralCount', 'bonusProUntil',
+          'defaultGpPercent', 'defaultVatPercent', 'defaultOverheadPercent', 'targetFoodCostPercent',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidUserProfile(incoming());
+
+      allow update: if isOwner(userId) &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'storeId', 'storeName', 'promptPayId', 'activeRole',
+          'displayName', 'referralCode', 'referredBy', 'referralCount', 'bonusProUntil',
+          'defaultGpPercent', 'defaultVatPercent', 'defaultOverheadPercent',
+          'targetFoodCostPercent', 'updatedAt'
+        ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /ingredients/{ingredientId} {
+        allow list: if isOwner(userId);
+        allow get, delete: if isOwner(userId) && isValidId(ingredientId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(ingredientId) &&
+          incoming().keys().hasAll([
+            'userId', 'name', 'category', 'buyPrice', 'buyQty', 'buyUnit',
+            'yieldPercent', 'costPerBaseUnit', 'deleted', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'storeId', 'name', 'category', 'buyPrice', 'buyQty', 'buyUnit',
+            'yieldPercent', 'costPerBaseUnit', 'stockBaseQty', 'minStockBaseQty',
+            'deleted', 'createdAt', 'updatedAt'
+          ]) &&
+          isValidIngredient(incoming());
+
+        allow update: if isOwner(userId) &&
+          isValidId(ingredientId) &&
+          isValidIngredient(incoming()) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'storeId', 'name', 'category', 'buyPrice', 'buyQty', 'buyUnit',
+            'yieldPercent', 'costPerBaseUnit', 'stockBaseQty', 'minStockBaseQty',
+            'deleted', 'updatedAt'
+          ]);
+      }
+
+      match /menus/{menuId} {
+        allow list: if isOwner(userId);
+        allow get, delete: if isOwner(userId) && isValidId(menuId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(menuId) &&
+          incoming().keys().hasAll([
+            'userId', 'name', 'category', 'sellingPrice', 'deliveryPrice',
+            'gpPercent', 'vatPercent', 'overheadPercent', 'targetFoodCostPercent',
+            'subRecipe', 'subRecipeYieldQty', 'subRecipeYieldUnit',
+            'deleted', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'storeId', 'name', 'category', 'sellingPrice', 'deliveryPrice',
+            'gpPercent', 'vatPercent', 'overheadPercent', 'targetFoodCostPercent',
+            'subRecipe', 'subRecipeYieldQty', 'subRecipeYieldUnit',
+            'deleted', 'createdAt', 'updatedAt'
+          ]) &&
+          isValidMenu(incoming());
+
+        allow update: if isOwner(userId) &&
+          isValidId(menuId) &&
+          isValidMenu(incoming()) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'storeId', 'name', 'category', 'sellingPrice', 'deliveryPrice',
+            'gpPercent', 'vatPercent', 'overheadPercent', 'targetFoodCostPercent',
+            'subRecipe', 'subRecipeYieldQty', 'subRecipeYieldUnit',
+            'deleted', 'updatedAt'
+          ]);
+      }
+
+      match /recipe_items/{itemId} {
+        allow list: if isOwner(userId);
+        allow get, delete: if isOwner(userId) && isValidId(itemId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(itemId) &&
+          incoming().keys().hasAll([
+            'userId', 'menuId', 'itemType', 'customName',
+            'unitCost', 'useQty', 'useUnit', 'deleted', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'storeId', 'menuId', 'itemType', 'referenceId', 'customName',
+            'unitCost', 'useQty', 'useUnit', 'deleted', 'createdAt', 'updatedAt'
+          ]) &&
+          isValidRecipeItem(incoming());
+
+        allow update: if isOwner(userId) &&
+          isValidId(itemId) &&
+          isValidRecipeItem(incoming()) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'storeId', 'menuId', 'itemType', 'referenceId', 'customName',
+            'unitCost', 'useQty', 'useUnit', 'deleted', 'updatedAt'
+          ]);
+      }
+
+      match /price_history/{historyId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(historyId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(historyId) &&
+          incoming().keys().hasAll([
+            'userId', 'ingredientId', 'ingredientName', 'oldPrice', 'newPrice', 'changedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'storeId', 'ingredientId', 'ingredientName', 'oldPrice', 'newPrice', 'changedAt'
+          ]) &&
+          isValidPriceHistory(incoming());
+
+        allow update, delete: if false;
+      }
+
+      match /products/{productId} {
+        allow list: if isOwner(userId);
+        allow get, delete: if isOwner(userId) && isValidId(productId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(productId) &&
+          incoming().keys().hasAll([
+            'userId', 'storeId', 'sku', 'barcode', 'name', 'category',
+            'sellingPrice', 'costPrice', 'stockUnit', 'currentStock',
+            'minStockThreshold', 'trackStock', 'deleted', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'storeId', 'sku', 'barcode', 'name', 'category',
+            'linkedMenuId', 'sellingPrice', 'costPrice', 'stockUnit', 'currentStock',
+            'minStockThreshold', 'trackStock', 'deleted', 'createdAt', 'updatedAt'
+          ]) &&
+          isValidProduct(incoming());
+
+        allow update: if isOwner(userId) &&
+          isValidId(productId) &&
+          isValidProduct(incoming()) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'storeId', 'sku', 'barcode', 'name', 'category', 'linkedMenuId',
+            'sellingPrice', 'costPrice', 'stockUnit', 'currentStock',
+            'minStockThreshold', 'trackStock', 'deleted', 'updatedAt'
+          ]);
+      }
+
+      match /stock_movements/{movementId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(movementId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(movementId) &&
+          incoming().keys().hasAll([
+            'userId', 'storeId', 'targetType', 'targetId', 'targetName',
+            'movementType', 'quantityDeltaBase', 'balanceAfterBase', 'unitCode',
+            'unitCostAtTime', 'note', 'createdAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'storeId', 'targetType', 'targetId', 'targetName',
+            'movementType', 'quantityDeltaBase', 'balanceAfterBase', 'unitCode',
+            'unitCostAtTime', 'note', 'referenceMenuId', 'createdAt'
+          ]) &&
+          isValidStockMovement(incoming());
+
+        allow update, delete: if false;
+      }
+
+      match /orders/{orderId} {
+        allow list: if isOwner(userId);
+        allow get, delete: if isOwner(userId) && isValidId(orderId);
+        allow create: if isOwner(userId) && isValidId(orderId) &&
+          incoming().keys().hasAll([
+            'userId', 'storeId', 'orderNumber', 'idempotencyKey', 'channel', 'status',
+            'paymentMethod', 'customerName', 'cashierName', 'subtotalAmount',
+            'discountAmount', 'totalAmount', 'costAmount', 'cashTendered', 'changeAmount',
+            'slipReference', 'note', 'voidReason', 'deleted', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'storeId', 'orderNumber', 'idempotencyKey', 'channel', 'status',
+            'paymentMethod', 'customerId', 'customerName', 'cashierEmployeeId', 'cashierName',
+            'subtotalAmount', 'discountAmount', 'totalAmount', 'costAmount', 'cashTendered',
+            'changeAmount', 'slipReference', 'note', 'voidReason', 'deleted', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().userId == request.auth.uid &&
+          isValidStoreId(incoming().storeId) &&
+          incoming().channel in ['dine_in', 'takeaway', 'delivery'] &&
+          incoming().status in ['completed', 'voided', 'refunded'] &&
+          incoming().paymentMethod in ['cash', 'promptpay_qr', 'transfer'] &&
+          incoming().subtotalAmount is number && incoming().subtotalAmount >= 0 &&
+          incoming().totalAmount is number && incoming().totalAmount >= 0 &&
+          incoming().deleted is bool &&
+          incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+          incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+
+        allow update: if isOwner(userId) && isValidId(orderId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().status in ['completed', 'voided', 'refunded'] &&
+          incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'status', 'voidReason', 'note', 'deleted', 'updatedAt'
+          ]);
+      }
+
+      match /order_items/{itemId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(itemId);
+        allow create: if isOwner(userId) && isValidId(itemId) &&
+          incoming().keys().hasAll([
+            'userId', 'storeId', 'orderId', 'productId', 'productName',
+            'quantity', 'unitPrice', 'unitCost', 'lineTotal', 'lineCost', 'deleted', 'createdAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'storeId', 'orderId', 'productId', 'productName', 'linkedMenuId',
+            'quantity', 'unitPrice', 'unitCost', 'lineTotal', 'lineCost', 'deleted', 'createdAt'
+          ]) &&
+          incoming().userId == request.auth.uid &&
+          isValidStoreId(incoming().storeId) &&
+          incoming().quantity is number && incoming().quantity > 0 &&
+          incoming().deleted is bool &&
+          incoming().createdAt is timestamp && incoming().createdAt <= request.time;
+        allow update, delete: if false;
+      }
+
+      match /customers/{customerId} {
+        allow list: if isOwner(userId);
+        allow get, delete: if isOwner(userId) && isValidId(customerId);
+        allow create: if isOwner(userId) && isValidId(customerId) &&
+          incoming().keys().hasAll([
+            'userId', 'storeId', 'name', 'phone', 'email', 'loyaltyPoints',
+            'totalSpent', 'visitCount', 'note', 'deleted', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'storeId', 'name', 'phone', 'email', 'loyaltyPoints',
+            'totalSpent', 'visitCount', 'note', 'deleted', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().userId == request.auth.uid &&
+          isValidStoreId(incoming().storeId) &&
+          incoming().name is string && incoming().name.size() >= 1 && incoming().name.size() <= 120 &&
+          incoming().loyaltyPoints is int && incoming().loyaltyPoints >= 0 &&
+          incoming().deleted is bool &&
+          incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+          incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+        allow update: if isOwner(userId) && isValidId(customerId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().name is string && incoming().name.size() >= 1 && incoming().name.size() <= 120 &&
+          incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'storeId', 'name', 'phone', 'email', 'loyaltyPoints',
+            'totalSpent', 'visitCount', 'note', 'deleted', 'updatedAt'
+          ]);
+      }
+
+      match /employees/{employeeId} {
+        allow list: if isOwner(userId);
+        allow get, delete: if isOwner(userId) && isValidId(employeeId);
+        allow create: if isOwner(userId) && isValidId(employeeId) &&
+          incoming().keys().hasAll([
+            'userId', 'storeId', 'name', 'phone', 'role', 'monthlySalary',
+            'hourlyRate', 'commissionPercent', 'active', 'deleted', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'storeId', 'name', 'phone', 'role', 'monthlySalary',
+            'hourlyRate', 'commissionPercent', 'active', 'deleted', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().userId == request.auth.uid &&
+          isValidStoreId(incoming().storeId) &&
+          incoming().name is string && incoming().name.size() >= 1 && incoming().name.size() <= 120 &&
+          incoming().role in ['OWNER', 'MANAGER', 'CASHIER', 'CHEF'] &&
+          incoming().active is bool && incoming().deleted is bool &&
+          incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+          incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+        allow update: if isOwner(userId) && isValidId(employeeId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().role in ['OWNER', 'MANAGER', 'CASHIER', 'CHEF'] &&
+          incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'storeId', 'name', 'phone', 'role', 'monthlySalary',
+            'hourlyRate', 'commissionPercent', 'active', 'deleted', 'updatedAt'
+          ]);
+      }
+
+      match /attendance_records/{recordId} {
+        allow list: if isOwner(userId);
+        allow get, delete: if isOwner(userId) && isValidId(recordId);
+        allow create: if isOwner(userId) && isValidId(recordId) &&
+          incoming().keys().hasAll([
+            'userId', 'storeId', 'employeeId', 'employeeName', 'shiftLabel',
+            'clockInMillis', 'regularHours', 'overtimeHours', 'status', 'note',
+            'deleted', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'storeId', 'employeeId', 'employeeName', 'shiftLabel',
+            'clockInMillis', 'clockOutMillis', 'regularHours', 'overtimeHours',
+            'status', 'note', 'deleted', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().userId == request.auth.uid &&
+          isValidStoreId(incoming().storeId) &&
+          incoming().deleted is bool &&
+          incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+          incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+        allow update: if isOwner(userId) && isValidId(recordId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'shiftLabel', 'clockOutMillis', 'regularHours', 'overtimeHours',
+            'status', 'note', 'deleted', 'updatedAt'
+          ]);
+      }
+
+      match /leave_requests/{leaveId} {
+        allow list: if isOwner(userId);
+        allow get, delete: if isOwner(userId) && isValidId(leaveId);
+        allow create: if isOwner(userId) && isValidId(leaveId) &&
+          incoming().keys().hasAll([
+            'userId', 'storeId', 'employeeId', 'employeeName', 'leaveType',
+            'startDateLabel', 'endDateLabel', 'daysCount', 'reason', 'status',
+            'reviewedBy', 'deleted', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'storeId', 'employeeId', 'employeeName', 'leaveType',
+            'startDateLabel', 'endDateLabel', 'daysCount', 'reason', 'status',
+            'reviewedBy', 'deleted', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().userId == request.auth.uid &&
+          isValidStoreId(incoming().storeId) &&
+          incoming().leaveType in ['sick', 'personal', 'annual'] &&
+          incoming().status in ['pending', 'approved', 'rejected'] &&
+          incoming().deleted is bool &&
+          incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+          incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+        allow update: if isOwner(userId) && isValidId(leaveId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().status in ['pending', 'approved', 'rejected'] &&
+          incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'status', 'reviewedBy', 'deleted', 'updatedAt'
+          ]);
+      }
+
+      match /payroll_records/{payrollId} {
+        allow list: if isOwner(userId);
+        allow get, delete: if isOwner(userId) && isValidId(payrollId);
+        allow create: if isOwner(userId) && isValidId(payrollId) &&
+          incoming().keys().hasAll([
+            'userId', 'storeId', 'employeeId', 'employeeName', 'periodLabel',
+            'basePay', 'overtimePay', 'commissionPay', 'bonusPay', 'deductionAmount',
+            'netPay', 'status', 'approvedBy', 'deleted', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'storeId', 'employeeId', 'employeeName', 'periodLabel',
+            'basePay', 'overtimePay', 'commissionPay', 'bonusPay', 'deductionAmount',
+            'netPay', 'status', 'approvedBy', 'deleted', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().userId == request.auth.uid &&
+          isValidStoreId(incoming().storeId) &&
+          incoming().status in ['draft', 'approved', 'paid'] &&
+          incoming().netPay is number && incoming().netPay >= 0 &&
+          incoming().deleted is bool &&
+          incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+          incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+        allow update: if isOwner(userId) && isValidId(payrollId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().status in ['draft', 'approved', 'paid'] &&
+          incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'bonusPay', 'deductionAmount', 'netPay', 'status', 'approvedBy', 'deleted', 'updatedAt'
+          ]);
+      }
+
+      match /expenses/{expenseId} {
+        allow list: if isOwner(userId);
+        allow get, delete: if isOwner(userId) && isValidId(expenseId);
+        allow create: if isOwner(userId) && isValidId(expenseId) &&
+          incoming().keys().hasAll([
+            'userId', 'storeId', 'title', 'category', 'amount', 'vendor',
+            'receiptNote', 'spentAtMillis', 'deleted', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'storeId', 'title', 'category', 'amount', 'vendor',
+            'receiptNote', 'spentAtMillis', 'deleted', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().userId == request.auth.uid &&
+          isValidStoreId(incoming().storeId) &&
+          incoming().title is string && incoming().title.size() >= 1 && incoming().title.size() <= 120 &&
+          incoming().category in ['supplier', 'rent', 'utilities', 'salary', 'marketing', 'other'] &&
+          incoming().amount is number && incoming().amount >= 0 &&
+          incoming().deleted is bool &&
+          incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+          incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+        allow update: if isOwner(userId) && isValidId(expenseId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().category in ['supplier', 'rent', 'utilities', 'salary', 'marketing', 'other'] &&
+          incoming().amount is number && incoming().amount >= 0 &&
+          incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'storeId', 'title', 'category', 'amount', 'vendor',
+            'receiptNote', 'spentAtMillis', 'deleted', 'updatedAt'
+          ]);
+      }
+
+      match /audit_logs/{logId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(logId);
+        allow create: if isOwner(userId) && isValidId(logId) &&
+          incoming().keys().hasAll([
+            'userId', 'storeId', 'actorUid', 'actorName', 'actorRole',
+            'actionType', 'targetType', 'targetId', 'summary', 'details', 'createdAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'storeId', 'actorUid', 'actorName', 'actorRole',
+            'actionType', 'targetType', 'targetId', 'summary', 'details', 'createdAt'
+          ]) &&
+          incoming().userId == request.auth.uid &&
+          isValidStoreId(incoming().storeId) &&
+          incoming().createdAt is timestamp && incoming().createdAt <= request.time;
+        allow update, delete: if false;
+      }
+
+      match /role_permissions/{permId} {
+        allow list: if isOwner(userId);
+        allow get, delete: if isOwner(userId) && isValidId(permId);
+        allow create: if isOwner(userId) && isValidId(permId) &&
+          incoming().keys().hasAll([
+            'userId', 'storeId', 'roleName', 'permissionsCsv', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'storeId', 'roleName', 'permissionsCsv', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().userId == request.auth.uid &&
+          isValidStoreId(incoming().storeId) &&
+          incoming().roleName in ['OWNER', 'MANAGER', 'CASHIER', 'CHEF'] &&
+          incoming().permissionsCsv is string && incoming().permissionsCsv.size() <= 400 &&
+          incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+          incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+        allow update: if isOwner(userId) && isValidId(permId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().permissionsCsv is string && incoming().permissionsCsv.size() <= 400 &&
+          incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'permissionsCsv', 'updatedAt'
+          ]);
+      }
+    }
+  }
+}

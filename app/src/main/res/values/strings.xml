@@ -1,10 +1,10 @@
 <resources>
-    <string name="app_name">MenuCost</string>
-    <string name="app_subtitle">คำนวณต้นทุนอาหาร &amp; ตั้งราคาขาย</string>
+    <string name="app_name">Shop Manager</string>
+    <string name="app_subtitle">ระบบจัดการร้านค้าแบบครบวงจร</string>
 
     <!-- Bottom Navigation -->
     <string name="nav_dashboard">ภาพรวม</string>
-    <string name="nav_menus">เมนู</string>
+    <string name="nav_menus">สูตรอาหาร</string>
     <string name="nav_ingredients">วัตถุดิบ</string>
     <string name="nav_settings">ตั้งค่า</string>
 
@@ -22,4 +22,5 @@
     <string name="action_sync_now">ซิงก์ข้อมูลทันที</string>
     <string name="action_update_price">อัปเดตราคา</string>
     <string name="action_batch_scaler">ปรับสเกลสูตร</string>
+    <string name="action_open_modules">เมนูระบบทั้งหมด</string>
 </resources>

@@ -1,20 +1,120 @@
 package com.example.data.local
 
 import com.example.data.local.dao.MenuCostDao
+import com.example.data.local.dao.ShopOperationsDao
+import com.example.data.local.entity.DEFAULT_STORE_ID
 import com.example.data.local.entity.IngredientEntity
 import com.example.data.local.entity.MenuEntity
 import com.example.data.local.entity.PriceHistoryEntity
+import com.example.data.local.entity.ProductEntity
 import com.example.data.local.entity.RecipeItemEntity
+import com.example.data.local.entity.RecommendedItemEntity
+import com.example.data.local.entity.RolePermissionEntity
 import com.example.data.local.entity.UserProfileEntity
 import com.example.domain.engine.CostCalculationEngine
+import com.example.domain.engine.PermissionGuard
 import com.example.domain.model.MeasureUnit
 import com.example.domain.model.RecipeItemType
+import com.example.domain.model.ReferralEngine
+import com.example.domain.model.StaffRole
 import com.example.domain.model.SyncStatus
 
 object SampleDataSeeder {
     const val LOCAL_GUEST_ID = "00000000-0000-4000-8000-000000000001"
 
+    suspend fun seedDefaultRolePermissionsIfEmpty(
+        opsDao: ShopOperationsDao,
+        userId: String,
+        storeId: String = DEFAULT_STORE_ID
+    ) {
+        if (opsDao.getAllRolePermissions().isNotEmpty()) return
+        val now = System.currentTimeMillis()
+        val defaults = StaffRole.entries.map { role ->
+            RolePermissionEntity(
+                id = "perm_${role.wireValue.lowercase()}",
+                userId = userId,
+                storeId = storeId.ifBlank { DEFAULT_STORE_ID },
+                roleName = role.wireValue,
+                permissionsCsv = PermissionGuard.defaultPermissionsFor(role)
+                    .joinToString(",") { it.wireValue },
+                updatedAt = now,
+                syncStatus = SyncStatus.PENDING.name
+            )
+        }
+        opsDao.upsertRolePermissions(defaults)
+    }
+
+    suspend fun seedRecommendedItemsIfEmpty(dao: MenuCostDao) {
+        if (dao.getRecommendedItemsCount() > 0) return
+        val now = System.currentTimeMillis()
+        dao.upsertRecommendedItems(
+            listOf(
+                RecommendedItemEntity(
+                    id = "gear_scale_001",
+                    title = "เครื่องชั่งดิจิทัลทศนิยม 2 ตำแหน่ง (0.01g - 500g)",
+                    category = "อุปกรณ์ชั่งตวง",
+                    description = "ชั่งผงมัทฉะ กาแฟ ยีสต์ และเครื่องปรุงสูตรมาตรฐานได้แม่นยำระดับกรัม ลดต้นทุนสูญเปล่า",
+                    priceHint = "฿190 - ฿490",
+                    affiliateTag = "shopmanager_gear",
+                    externalUrl = "https://shopee.co.th/search?keyword=digital+scale+0.01g",
+                    sortOrder = 1,
+                    isActive = true,
+                    updatedAt = now
+                ),
+                RecommendedItemEntity(
+                    id = "gear_printer_002",
+                    title = "เครื่องพิมพ์ใบเสร็จความร้อน Bluetooth 58mm",
+                    category = "อุปกรณ์ POS",
+                    description = "พิมพ์ใบเสร็จ POS และใบสรุปออเดอร์จากมือถือได้ทันที ไม่ต้องเติมหมึก",
+                    priceHint = "฿690 - ฿1,490",
+                    affiliateTag = "shopmanager_pos",
+                    externalUrl = "https://shopee.co.th/search?keyword=thermal+printer+58mm+bluetooth",
+                    sortOrder = 2,
+                    isActive = true,
+                    updatedAt = now
+                ),
+                RecommendedItemEntity(
+                    id = "gear_packaging_003",
+                    title = "กล่องชานอ้อย + แก้ว PET เดลิเวอรีราคาส่ง",
+                    category = "บรรจุภัณฑ์",
+                    description = "ลดต้นทุนบรรจุภัณฑ์ต่อเมนูด้วยแพ็กเหมาโรงงาน สำหรับคำนวณต้นทุนเดลิเวอรี",
+                    priceHint = "฿1.8 - ฿4.5 / ชิ้น",
+                    affiliateTag = "shopmanager_pack",
+                    externalUrl = "https://shopee.co.th/search?keyword=eco+food+packaging+wholesale",
+                    sortOrder = 3,
+                    isActive = true,
+                    updatedAt = now
+                ),
+                RecommendedItemEntity(
+                    id = "gear_thermo_004",
+                    title = "เทอร์โมมิเตอร์วัดอุณหภูมิอาหารและนมดิจิทัล",
+                    category = "อุปกรณ์ครัว & บาร์",
+                    description = "คุมมาตรฐานอุณหภูมิสตีมนม ชงชา และทอดอาหารให้คงที่ทุกเสิร์ฟ",
+                    priceHint = "฿150 - ฿390",
+                    affiliateTag = "shopmanager_kitchen",
+                    externalUrl = "https://shopee.co.th/search?keyword=digital+food+thermometer",
+                    sortOrder = 4,
+                    isActive = true,
+                    updatedAt = now
+                ),
+                RecommendedItemEntity(
+                    id = "gear_jigger_005",
+                    title = "ชุดช้อนตวงสแตนเลส + ถ้วยตวงแก้ว 500 ml",
+                    category = "อุปกรณ์ชั่งตวง",
+                    description = "ตวงของเหลวและซอสสูตรย่อยให้ตรงกับค่าหน่วยช้อนโต๊ะ/ml ในแอปเป๊ะๆ",
+                    priceHint = "฿120 - ฿280",
+                    affiliateTag = "shopmanager_measure",
+                    externalUrl = "https://shopee.co.th/search?keyword=stainless+measuring+spoons+cup",
+                    sortOrder = 5,
+                    isActive = true,
+                    updatedAt = now
+                )
+            )
+        )
+    }
+
     suspend fun seedIfEmpty(dao: MenuCostDao) {
+        seedRecommendedItemsIfEmpty(dao)
         if (dao.getActiveProfileOnce() != null) return
 
         val now = System.currentTimeMillis()
@@ -24,6 +124,7 @@ object SampleDataSeeder {
             displayName = "โหมดใช้งานทันที (Guest)",
             isGuest = true,
             planTier = "free",
+            referralCode = ReferralEngine.generateReferralCode(LOCAL_GUEST_ID),
             defaultGpPercent = 30.0,
             defaultVatPercent = 7.0,
             defaultOverheadPercent = 10.0,
@@ -42,6 +143,8 @@ object SampleDataSeeder {
             buyQty = 100.0,
             buyUnit = MeasureUnit.G,
             yieldPercent = 98.0,
+            stockBaseQty = 240.0,
+            minStockBaseQty = 100.0,
             now = now
         )
         val ingMilk = makeIngredient(
@@ -53,6 +156,8 @@ object SampleDataSeeder {
             buyQty = 2.0,
             buyUnit = MeasureUnit.LITER,
             yieldPercent = 97.0,
+            stockBaseQty = 4000.0,
+            minStockBaseQty = 1000.0,
             now = now
         )
         val ingSyrup = makeIngredient(
@@ -64,6 +169,8 @@ object SampleDataSeeder {
             buyQty = 800.0,
             buyUnit = MeasureUnit.ML,
             yieldPercent = 100.0,
+            stockBaseQty = 1600.0,
+            minStockBaseQty = 400.0,
             now = now
         )
         val ingBeef = makeIngredient(
@@ -75,6 +182,8 @@ object SampleDataSeeder {
             buyQty = 1.0,
             buyUnit = MeasureUnit.KG,
             yieldPercent = 80.0,
+            stockBaseQty = 1600.0,
+            minStockBaseQty = 500.0,
             now = now
         )
         val ingRice = makeIngredient(
@@ -86,6 +195,8 @@ object SampleDataSeeder {
             buyQty = 1.0,
             buyUnit = MeasureUnit.KG,
             yieldPercent = 100.0,
+            stockBaseQty = 5000.0,
+            minStockBaseQty = 1000.0,
             now = now
         )
         val ingEgg = makeIngredient(
@@ -97,6 +208,8 @@ object SampleDataSeeder {
             buyQty = 30.0,
             buyUnit = MeasureUnit.EGG,
             yieldPercent = 100.0,
+            stockBaseQty = 30.0,
+            minStockBaseQty = 10.0,
             now = now
         )
         val ingBasil = makeIngredient(
@@ -108,6 +221,8 @@ object SampleDataSeeder {
             buyQty = 1.0,
             buyUnit = MeasureUnit.KG,
             yieldPercent = 65.0,
+            stockBaseQty = 450.0,
+            minStockBaseQty = 200.0,
             now = now
         )
         val ingOysterSauce = makeIngredient(
@@ -119,6 +234,8 @@ object SampleDataSeeder {
             buyQty = 1.0,
             buyUnit = MeasureUnit.LITER,
             yieldPercent = 98.0,
+            stockBaseQty = 1500.0,
+            minStockBaseQty = 300.0,
             now = now
         )
         val ingGarlicChili = makeIngredient(
@@ -130,6 +247,8 @@ object SampleDataSeeder {
             buyQty = 1.0,
             buyUnit = MeasureUnit.KG,
             yieldPercent = 75.0,
+            stockBaseQty = 600.0,
+            minStockBaseQty = 200.0,
             now = now
         )
         val ingCroissant = makeIngredient(
@@ -141,6 +260,8 @@ object SampleDataSeeder {
             buyQty = 20.0,
             buyUnit = MeasureUnit.PIECE,
             yieldPercent = 100.0,
+            stockBaseQty = 20.0,
+            minStockBaseQty = 6.0,
             now = now
         )
         val ingAlmondCream = makeIngredient(
@@ -152,6 +273,8 @@ object SampleDataSeeder {
             buyQty = 1.0,
             buyUnit = MeasureUnit.KG,
             yieldPercent = 95.0,
+            stockBaseQty = 800.0,
+            minStockBaseQty = 250.0,
             now = now
         )
 
@@ -392,6 +515,45 @@ object SampleDataSeeder {
                 changedAt = now - 86_400_000L
             )
         )
+
+        dao.upsertProducts(
+            listOf(
+                ProductEntity(
+                    id = "prod-matcha-latte",
+                    userId = LOCAL_GUEST_ID,
+                    sku = "DRK-001",
+                    barcode = "8850001001011",
+                    name = "Iced Uji Matcha Latte",
+                    category = "เครื่องดื่ม",
+                    linkedMenuId = menuMatcha.id,
+                    sellingPrice = menuMatcha.sellingPrice,
+                    costPrice = 0.0,
+                    stockUnit = "แก้ว",
+                    currentStock = 0.0,
+                    minStockThreshold = 0.0,
+                    trackStock = false,
+                    syncStatus = SyncStatus.PENDING.name,
+                    updatedAt = now
+                ),
+                ProductEntity(
+                    id = "prod-water-bottle",
+                    userId = LOCAL_GUEST_ID,
+                    sku = "RTL-002",
+                    barcode = "8850001002025",
+                    name = "น้ำแร่ธรรมชาติ 500 ml",
+                    category = "เครื่องดื่มบรรจุขวด",
+                    linkedMenuId = null,
+                    sellingPrice = 20.0,
+                    costPrice = 7.5,
+                    stockUnit = "ขวด",
+                    currentStock = 24.0,
+                    minStockThreshold = 10.0,
+                    trackStock = true,
+                    syncStatus = SyncStatus.PENDING.name,
+                    updatedAt = now
+                )
+            )
+        )
     }
 
     private fun makeIngredient(
@@ -403,6 +565,8 @@ object SampleDataSeeder {
         buyQty: Double,
         buyUnit: MeasureUnit,
         yieldPercent: Double,
+        stockBaseQty: Double,
+        minStockBaseQty: Double,
         now: Long
     ): IngredientEntity {
         val costPerBase = CostCalculationEngine.calculateCostPerBaseUnit(
@@ -421,6 +585,8 @@ object SampleDataSeeder {
             buyUnit = buyUnit.code,
             yieldPercent = yieldPercent,
             costPerBaseUnit = costPerBase,
+            stockBaseQty = stockBaseQty,
+            minStockBaseQty = minStockBaseQty,
             syncStatus = SyncStatus.PENDING.name,
             updatedAt = now
         )

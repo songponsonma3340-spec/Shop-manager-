@@ -30,11 +30,14 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -76,12 +79,22 @@ fun MenuDetailScreen(
     onDeleteRecipeItem: (RecipeItemEntity) -> Unit,
     onBatchScaleChange: (Double) -> Unit,
     onExportPdf: (MenuEntity, MenuCostAnalysis) -> Unit,
+    onClearSnackbar: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     BackHandler(onBack = onBack)
 
     var showAddRecipeItem by remember { mutableStateOf(false) }
     var editingRecipeItem by remember { mutableStateOf<RecipeItemEntity?>(null) }
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    LaunchedEffect(uiState.snackbarMessage) {
+        val msg = uiState.snackbarMessage
+        if (msg != null) {
+            snackbarHostState.showSnackbar(msg)
+            onClearSnackbar()
+        }
+    }
 
     val itemsForMenu = uiState.recipeItemsByMenuId[menu.id].orEmpty()
     val currentMultiplier = uiState.batchMultipliers[menu.id] ?: 1.0
@@ -89,6 +102,7 @@ fun MenuDetailScreen(
     Scaffold(
         modifier = modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.background,
+        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         topBar = {
             TopAppBar(
                 title = {
@@ -391,7 +405,10 @@ fun MenuDetailScreen(
                             ) {
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                     Icon(Icons.Default.Scale, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
-                                    Text("Batch Scaler (ปรับสเกลสูตร)", style = MaterialTheme.typography.titleSmall)
+                                    Text(
+                                        text = if (uiState.planEntitlements.canUseBatchScaler) "Batch Scaler (ปรับสเกลสูตร)" else "Batch Scaler (Pro)",
+                                        style = MaterialTheme.typography.titleSmall
+                                    )
                                 }
                                 Text(
                                     text = "รวม x${formatQty(currentMultiplier)}: ${formatThb(analysis.scaledTotalCost)}",

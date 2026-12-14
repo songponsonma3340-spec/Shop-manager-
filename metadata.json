@@ -1,6 +1,6 @@
 {
-  "name": "Recipe & Menu Cost Calculator",
-  "description": "Offline-first recipe & menu cost calculator with yield %, unit conversion, sub-recipes, delivery GP simulator, PDF recipe sheet export, and Supabase two-way sync.",
+  "name": "Shop Manager",
+  "description": "ระบบจัดการร้านค้าแบบครบวงจร (All-in-One Shop Management System) รองรับมือถือและแท็บเล็ต พร้อมคำนวณต้นทุนสูตรอาหาร คลังวัตถุดิบ และการซิงก์ข้อมูลคลาวด์",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }
